@@ -10,7 +10,7 @@ import { COLORS } from "@/components/ui/color-picker";
 import { IconButton, Section, SheetHead } from "./kit";
 import { IconAgregar, IconBajar, IconBorrar, IconFoto, IconSubir } from "@/components/icons";
 import { errorText } from "./PublishBar";
-import { processPhoto, uploadPhoto } from "@/lib/photo";
+import { processPhoto, uploadPhoto, SHARP_MIN_WIDTH } from "@/lib/photo";
 import { useStore, type Store } from "./PanelLayout";
 
 export type Product = Store["draftMenu"]["products"][number];
@@ -66,6 +66,7 @@ export default function ProductSheet({
     const [initial, setInitial] = useState<string>("");
     const [busy, setBusy] = useState(false);
     const [uploading, setUploading] = useState(false);
+    const [photoNote, setPhotoNote] = useState<{ srcW: number; srcH: number; kb: number } | null>(null);
     const [askDiscard, setAskDiscard] = useState(false);
     const [askDelete, setAskDelete] = useState(false);
     const fileRef = useRef<HTMLInputElement>(null);
@@ -77,6 +78,7 @@ export default function ProductSheet({
         setInitial(JSON.stringify(product));
         setAskDiscard(false);
         setAskDelete(false);
+        setPhotoNote(null);
     }, [product]);
 
     const dirty = useMemo(() => !!p && (isNew ? true : JSON.stringify(p) !== initial), [p, initial, isNew]);
@@ -105,6 +107,7 @@ export default function ProductSheet({
             const { storeId, tickets } = await requestTickets({ files: Object.keys(photo.files) });
             await uploadPhoto(KIOSKO_URL, storeId, photo, tickets);
             setP((cur) => cur && { ...cur, image: { key: `${storeId}/${photo.hash}`, widths: [480, 720, 1080], lqip: photo.lqip, w: photo.w, h: photo.h } });
+            setPhotoNote({ srcW: photo.srcW, srcH: photo.srcH, kb: photo.kb });
             toast.success("Foto lista. Pulsa Guardar para conservarla.");
         } catch (e) {
             toast.error(errorText(e, "No se pudo subir la foto"));
@@ -152,6 +155,14 @@ export default function ProductSheet({
                         </div>
                         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onPickPhoto(e.target.files?.[0])} />
                         {!p.image && <p className="mt-3 text-sm text-muted-foreground">Sin foto, tu producto se muestra sobre el color de tu marca.</p>}
+                        {photoNote && photoNote.srcW < SHARP_MIN_WIDTH && (
+                            <p role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                                Tu foto mide solo <b>{photoNote.srcW} × {photoNote.srcH} px</b> y en un celular se verá borrosa. Para que se vea nítida usa una de al menos <b>1080 px de ancho</b>: una foto tomada con tu celular sirve, y es mejor <b>vertical</b>.
+                            </p>
+                        )}
+                        {photoNote && photoNote.srcW >= SHARP_MIN_WIDTH && (
+                            <p className="mt-3 text-sm text-muted-foreground">Foto de {photoNote.srcW} × {photoNote.srcH} px, lista en buena calidad ({photoNote.kb} KB).</p>
+                        )}
                     </Section>
 
                     {single ? (
