@@ -70,6 +70,7 @@ h1{font:800 clamp(40px,12vw,56px)/.98 "Arial Narrow",system-ui,sans-serif;letter
 .linkbtn{appearance:none;border:0;background:none;color:inherit;text-decoration:underline;text-align:center;padding:8px 0;cursor:pointer;font-family:inherit}
 .sep{height:1px;background:currentColor;opacity:.15;margin:4px 0}
 .promo{display:block;text-align:center;font-size:13px;opacity:.75;color:inherit;padding:10px 0 2px}
+.lab2{font-size:15px;font-weight:700;text-align:center;margin-bottom:-4px}
 .err2{font-size:15px;font-weight:700;text-align:center}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fbody{animation:none}.more span{animation:none}.live{animation:none}}

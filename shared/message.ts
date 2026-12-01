@@ -10,6 +10,8 @@ export interface OrderInput {
     name: string;
     lat?: number;
     lng?: number;
+    /** Margen del GPS en metros; solo se anota en el mensaje cuando es amplio. */
+    accuracy?: number;
     reference?: string;
     payment: "efectivo" | "transferencia";
     cashAmount?: number;
@@ -39,7 +41,10 @@ export function buildMessage(o: OrderInput): string {
     lines.push("", `*Total: ${money(orderTotal(o))}*`, "", `Nombre: ${o.name.trim()}`);
     lines.push(`Entrega: ${o.mode === "domicilio" ? "a domicilio" : "retiro en el local"}`);
     if (o.mode === "domicilio") {
-        if (o.lat !== undefined && o.lng !== undefined) lines.push(`Ubicación: https://maps.google.com/?q=${o.lat.toFixed(6)},${o.lng.toFixed(6)}`);
+        if (o.lat !== undefined && o.lng !== undefined) {
+            const wide = o.accuracy !== undefined && o.accuracy > 50 ? ` (aprox., ±${Math.round(o.accuracy)} m)` : "";
+            lines.push(`Ubicación: https://maps.google.com/?q=${o.lat.toFixed(6)},${o.lng.toFixed(6)}${wide}`);
+        }
         if (o.reference?.trim()) lines.push(`Referencia: ${o.reference.trim()}`);
     }
     lines.push(`Pago: ${o.payment}${o.payment === "efectivo" && o.cashAmount ? ` (paga con ${money(o.cashAmount)})` : ""}`);

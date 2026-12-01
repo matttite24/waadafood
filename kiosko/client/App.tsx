@@ -245,15 +245,21 @@ function Where({ flow, store, onNext, onPatch }: { flow: Flow; store: Menu["stor
         );
     }
 
-    const ok = !!geo || ref.trim().length > 5;
+    // Precisión del GPS: buena hasta 30 m, aproximada hasta 100 m, baja más allá (ahí la referencia pasa a ser obligatoria).
+    const level = !geo ? null : geo.acc <= 30 ? "good" : geo.acc <= 100 ? "ok" : "low";
+    const needRef = level === "low" || !geo;
+    const ok = needRef ? ref.trim().length > 5 : true;
     return (
         <>
             {locating && <p class="note2">Buscando tu ubicación…</p>}
-            {geo && <p class="note2">✓ Ubicación lista (±{Math.round(geo.acc)} m)</p>}
+            {level === "good" && <p class="note2">✓ Te ubicamos con buena precisión</p>}
+            {level === "ok" && <p class="note2">✓ Ubicación lista, aproximada. Una referencia ayuda a encontrarte</p>}
+            {level === "low" && <p class="note2">Precisión baja (±{Math.round(geo!.acc)} m). Acércate a una ventana y reintenta, o cuéntanos cómo llegar</p>}
             {msg && <p class="err2">{msg}</p>}
-            {!geo && !locating && <button type="button" class="opt2" onClick={locate}><span>Enviar mi ubicación</span></button>}
-            <input class="in2" value={ref} onInput={(e) => setRef((e.target as HTMLInputElement).value)} enterKeyHint="next" autocomplete="street-address"
-                placeholder={geo ? "Referencia (opcional)" : "Tu dirección o referencia"} aria-label="Referencia de entrega" />
+            {(!geo || level === "low") && !locating && <button type="button" class="opt2" onClick={locate}><span>{geo ? "Reintentar ubicación" : "Enviar mi ubicación"}</span></button>}
+            <label class="lab2" for="ref">{geo ? "¿Cómo te encuentra el repartidor?" : "Tu dirección"}</label>
+            <input id="ref" class="in2" value={ref} onInput={(e) => setRef((e.target as HTMLInputElement).value)} enterKeyHint="next" autocomplete="street-address"
+                placeholder={geo ? "Ej.: casa blanca, frente a la tienda" : "Calle, número y una referencia"} />
             {store.delivery.note && <p class="note2">{store.delivery.note}</p>}
             <button type="button" class="cta2 inline" disabled={!ok} onClick={() => onNext({ ...flow, step: "name", mode: "domicilio", geo, ref: ref.trim() || undefined })}>Siguiente</button>
         </>
@@ -299,7 +305,7 @@ function Pay({ flow, menu, product, sel, preview, onSent }: {
 
     const input: OrderInput = {
         code: flow.code ?? newCode(), store, product, sel, mode: flow.mode ?? "retiro", name: flow.name ?? "",
-        lat: flow.geo?.lat, lng: flow.geo?.lng, reference: flow.ref, payment: payment ?? store.payments[0],
+        lat: flow.geo?.lat, lng: flow.geo?.lng, accuracy: flow.geo?.acc, reference: flow.ref, payment: payment ?? store.payments[0],
     };
     const total = orderTotal(input);
     const valid = !!payment;
