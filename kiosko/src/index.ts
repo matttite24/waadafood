@@ -1,4 +1,5 @@
 import { layout } from "./render";
+import { landingHtml } from "./landing";
 import { RESERVED_SLUGS, SLUG_RE, LIMITS } from "../../shared/limits";
 import { FILE_RE, verifyTicket } from "../../shared/ticket";
 import type { Menu } from "../../shared/types";
@@ -91,6 +92,29 @@ export default {
     async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
         const url = new URL(request.url);
         if (url.pathname === "/health") return new Response("ok");
+
+        // Raíz: la página de presentación del producto (HTML puro, sin JavaScript).
+        if (url.pathname === "/" && request.method === "GET") {
+            return new Response(landingHtml(), {
+                headers: {
+                    "Content-Type": "text/html; charset=utf-8",
+                    "Cache-Control": "public, max-age=300, s-maxage=3600",
+                    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'",
+                    "X-Content-Type-Options": "nosniff",
+                    "Referrer-Policy": "strict-origin-when-cross-origin",
+                },
+            });
+        }
+
+        // Fuente de marca (Bricolage Grotesque, OFL). El nombre lleva versión: si cambia, se cambia el nombre.
+        if (url.pathname.startsWith("/fonts/")) {
+            const res = await env.ASSETS.fetch(request);
+            if (!res.ok) return res;
+            const out = new Response(res.body, res);
+            out.headers.set("Cache-Control", "public, max-age=31536000, immutable");
+            out.headers.set("Content-Type", "font/woff2");
+            return out;
+        }
 
         if (url.pathname.startsWith("/assets/")) {
             const res = await env.ASSETS.fetch(request);

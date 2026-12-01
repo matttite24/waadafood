@@ -1,3 +1,4 @@
+import { foodEmoji } from "../../shared/foodEmoji";
 import { useState, useEffect, useRef } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { Kiosko, safeColor, ink } from "../src/components/Kiosko";
@@ -167,7 +168,7 @@ export function App({ menu, open, preview }: Props) {
 
     // step === "sent"
     return (
-        <Shell bg={bg} name={product.name} detail="" total={money(total)} title={`Pedido #${flow.code} listo`}
+        <Shell bg={bg} name={product.name} detail="" total={money(total)} title={`${foodEmoji(product.name)} Pedido #${flow.code} listo`}
             footer={<>
                 <button type="button" class="cta2" onClick={() => go(HOME)}>Hacer otro pedido</button>
                 <a class="promo" href={`https://waadafood.com/?ref=${encodeURIComponent(store.slug)}`}>Pide con Waada · ¿Tienes restaurante? Recibe pedidos así →</a>

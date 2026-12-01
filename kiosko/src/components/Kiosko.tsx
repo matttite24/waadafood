@@ -1,4 +1,5 @@
 import type { Menu, Product } from "../../../shared/types";
+import { foodEmoji } from "../../../shared/foodEmoji";
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 
@@ -50,6 +51,7 @@ function Slide({ p, open, i, n, brand, onPick }: { p: Product; open: boolean; i:
             <Photo p={p} first={i === 0} />
             <div class="top" />
             <div class="body">
+                {!p.image && <span class="emo" aria-hidden="true">{foodEmoji(p.name)}</span>}
                 {p.tag && <span class="tag">{p.tag}</span>}
                 <h1>{p.name}</h1>
                 {p.desc && <p class="desc">{p.desc}</p>}
