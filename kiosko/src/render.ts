@@ -17,9 +17,10 @@ function withSelectedFirst(menu: Menu, selected?: string | null): Menu {
     return { ...menu, products };
 }
 
-export function layout(input: Menu, opts: { selected?: string | null; preview?: boolean } = {}): string {
+export function layout(input: Menu, opts: { selected?: string | null; preview?: boolean; demo?: boolean } = {}): string {
     const menu = withSelectedFirst(input, opts.selected);
-    const open = isOpen(menu.store.hours);
+    // `paused` lo pone el dueño con «Pausar pedidos»; llega junto al menú publicado (no es parte del menú).
+    const open = !(menu as Menu & { paused?: boolean }).paused && isOpen(menu.store.hours);
     const app = renderToString(h(Kiosko, { menu, open }));
     const first = menu.products[0]?.image;
     const okKey = first && /^[a-z0-9]+\/[a-f0-9]{10}$/.test(first.key);
@@ -34,11 +35,11 @@ export function layout(input: Menu, opts: { selected?: string | null; preview?: 
 <title>${esc(menu.store.name)} · Pide aquí</title>
 <meta name="description" content="${esc(`Pide en ${menu.store.name} en pocos toques. Tu pedido llega directo a su WhatsApp.`)}">
 <meta property="og:title" content="${esc(menu.store.name)} · Pide aquí">
-<meta name="theme-color" content="${safeColor(menu.store.color, "#C8321F")}">
+${opts.demo ? '<meta name="robots" content="noindex">\n' : ""}<meta name="theme-color" content="${safeColor(menu.store.color, "#C8321F")}">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2716%27 fill=%27%23${safeColor(menu.store.color, "#C8321F").slice(1)}%27/%3E%3C/svg%3E">
 ${og}${preload}
 <style>${CSS}</style></head><body>
-<div id="app" data-open="${open ? 1 : 0}"${opts.preview ? ' data-preview="1"' : ""}>${app}</div>
+<div id="app" data-open="${open ? 1 : 0}"${opts.preview ? ' data-preview="1"' : ""}${opts.demo ? ' data-demo="1"' : ""}>${app}</div>
 <script type="application/json" id="menu">${json}</script>
 <script type="module" src="${CLIENT_JS}"></script>
 </body></html>`;

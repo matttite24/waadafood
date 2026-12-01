@@ -1,5 +1,7 @@
 import { layout } from "./render";
 import { landingHtml } from "./landing";
+import { DEMO_MENU } from "./demo";
+import { privacidadHtml, terminosHtml } from "./legal";
 import { RESERVED_SLUGS, SLUG_RE, LIMITS } from "../../shared/limits";
 import { FILE_RE, verifyTicket } from "../../shared/ticket";
 import type { Menu } from "../../shared/types";
@@ -14,7 +16,7 @@ interface Env {
     ASSETS: Fetcher;
 }
 
-const MENU_TTL = 300; // segundos (spec §7)
+const MENU_TTL = 60; // segundos: lo que se publica o se pausa se ve en ≤ 1 min
 const PREVIEW_MAX_BYTES = 100 * 1024;
 const MAX_ORDER_BYTES = 8 * 1024;
 
@@ -106,6 +108,15 @@ export default {
             });
         }
 
+        // Imagen para compartir el enlace (WhatsApp, Instagram, Facebook).
+        if (url.pathname === "/og.jpg") {
+            const res = await env.ASSETS.fetch(request);
+            if (!res.ok) return res;
+            const out = new Response(res.body, res);
+            out.headers.set("Cache-Control", "public, max-age=86400");
+            return out;
+        }
+
         // Fuente de marca (Bricolage Grotesque, OFL). El nombre lleva versión: si cambia, se cambia el nombre.
         if (url.pathname.startsWith("/fonts/")) {
             const res = await env.ASSETS.fetch(request);
@@ -150,6 +161,22 @@ export default {
             if (request.method === "PUT") return uploadImage(request, env, storeId, file);
             return new Response("Método no permitido", { status: 405 });
         }
+
+        // Páginas legales (estáticas, cacheables).
+        if ((url.pathname === "/privacidad" || url.pathname === "/terminos") && request.method === "GET") {
+            return new Response(url.pathname === "/privacidad" ? privacidadHtml() : terminosHtml(), {
+                headers: {
+                    "Content-Type": "text/html; charset=utf-8",
+                    "Cache-Control": "public, max-age=300, s-maxage=3600",
+                    "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'unsafe-inline'; frame-ancestors 'none'",
+                    "X-Content-Type-Options": "nosniff",
+                    "Referrer-Policy": "strict-origin-when-cross-origin",
+                },
+            });
+        }
+
+        // Demo pública: un local de ejemplo que no envía nada a nadie.
+        if (url.pathname === "/demo" && request.method === "GET") return html(layout(DEMO_MENU, { demo: true }));
 
         const slug = url.pathname.slice(1);
         if (!SLUG_RE.test(slug) || (RESERVED_SLUGS as readonly string[]).includes(slug)) return notFound();

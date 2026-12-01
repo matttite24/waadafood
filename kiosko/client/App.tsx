@@ -64,9 +64,9 @@ function useVisibleViewport(active: boolean) {
     }, [active]);
 }
 
-interface Props { menu: Menu; open: boolean; preview: boolean }
+interface Props { menu: Menu; open: boolean; preview: boolean; demo?: boolean }
 
-export function App({ menu, open, preview }: Props) {
+export function App({ menu, open, preview, demo = false }: Props) {
     const [flow, setFlow] = useState<Flow>(HOME);
     const { store } = menu;
 
@@ -162,11 +162,27 @@ export function App({ menu, open, preview }: Props) {
     if (flow.step === "name") return shell("¿Tu nombre es…?", <Name flow={flow} onNext={go} />);
 
     if (flow.step === "pay") {
-        return shell("¿Cómo pagas?", <Pay flow={flow} menu={menu} product={product} sel={sel} preview={preview}
-            onSent={() => patch({ ...flow, step: "sent" })} />);
+        return shell("¿Cómo pagas?", <Pay flow={flow} menu={menu} product={product} sel={sel} preview={preview} demo={demo}
+            onSent={(payment) => patch({ ...flow, step: "sent", payment })} />);
     }
 
     // step === "sent"
+    if (demo) {
+        const sent: OrderInput = {
+            code: flow.code ?? "DEMO", store, product, sel, mode, name: flow.name ?? "", lat: flow.geo?.lat, lng: flow.geo?.lng,
+            accuracy: flow.geo?.acc, reference: flow.ref, payment: flow.payment ?? store.payments[0],
+        };
+        return (
+            <Shell bg={bg} name={product.name} detail="" total={money(total)} title={`${foodEmoji(product.name)} ¡Eso fue todo!`}
+                footer={<>
+                    <a class="cta2" href="https://app.waadafood.com/sign-up">Crear mi página gratis</a>
+                    <button type="button" class="note2 linkbtn" onClick={() => go(HOME)}>Probar otra vez</button>
+                </>}>
+                <p>Es una demo, no se envió nada. Así le llegaría el pedido a tu WhatsApp:</p>
+                <div class="wab">{buildMessage(sent).replace(/\*/g, "")}</div>
+            </Shell>
+        );
+    }
     return (
         <Shell bg={bg} name={product.name} detail="" total={money(total)} title={`${foodEmoji(product.name)} Pedido #${flow.code} listo`}
             footer={<>
@@ -241,6 +257,7 @@ function Where({ flow, store, onNext, onPatch }: { flow: Flow; store: Menu["stor
                 )}
                 <button type="button" class="note2 linkbtn" onClick={enterDelivery}>Prefiero escribir mi dirección</button>
                 {store.delivery.note && <p class="note2">{store.delivery.note}</p>}
+                <p class="note2 tiny">Tu ubicación solo se usa para esta entrega. <a href="/privacidad" target="_blank" rel="noopener">Privacidad</a></p>
             </>
         );
     }
@@ -297,8 +314,8 @@ function Name({ flow, onNext }: { flow: Flow; onNext: (f: Flow) => void }) {
 
 /* ───────────────────────── 6. Pago y envío ───────────────────────── */
 
-function Pay({ flow, menu, product, sel, preview, onSent }: {
-    flow: Flow; menu: Menu; product: Product; sel: Selection; preview: boolean; onSent: () => void;
+function Pay({ flow, menu, product, sel, preview, demo, onSent }: {
+    flow: Flow; menu: Menu; product: Product; sel: Selection; preview: boolean; demo: boolean; onSent: (payment: Flow["payment"]) => void;
 }) {
     const { store } = menu;
     const [payment, setPayment] = useState<Flow["payment"]>(flow.payment ?? (store.payments.length === 1 ? store.payments[0] : undefined));
@@ -312,6 +329,7 @@ function Pay({ flow, menu, product, sel, preview, onSent }: {
 
     function onSend(e: MouseEvent) {
         if (!valid) { e.preventDefault(); return; }
+        if (demo) { e.preventDefault(); onSent(payment); return; } // la demo no abre WhatsApp ni avisa al servidor
         if (!preview) {
             // Aviso al servidor sin bloquear la apertura de WhatsApp (el enlace sigue su curso normal).
             const payload = {
@@ -322,7 +340,7 @@ function Pay({ flow, menu, product, sel, preview, onSent }: {
             };
             try { navigator.sendBeacon("/api/pedido", new Blob([JSON.stringify(payload)], { type: "application/json" })); } catch { /* sin red: igual abre WhatsApp */ }
         }
-        setTimeout(onSent, 400);
+        setTimeout(() => onSent(payment), 400);
     }
 
     return (
@@ -333,8 +351,8 @@ function Pay({ flow, menu, product, sel, preview, onSent }: {
                 </button>
             ))}
             {store.payments.length === 1 && <p class="note2">Pagas con {store.payments[0]}.</p>}
-            <a class={valid ? "cta2 wa inline" : "cta2 wa inline off"} href={valid ? waLink(store.phone, buildMessage(input)) : undefined} aria-disabled={!valid} onClick={onSend as unknown as (e: Event) => void}>
-                Enviar por WhatsApp · <span class="num">{money(total)}</span>
+            <a class={valid ? "cta2 wa inline" : "cta2 wa inline off"} href={valid ? (demo ? "#" : waLink(store.phone, buildMessage(input))) : undefined} aria-disabled={!valid} onClick={onSend as unknown as (e: Event) => void}>
+                {demo ? "Enviar (demo)" : "Enviar por WhatsApp"} · <span class="num">{money(total)}</span>
             </a>
         </>
     );

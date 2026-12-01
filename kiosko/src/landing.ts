@@ -7,7 +7,7 @@ import logoSvg from "../../web/public/logo.svg";
 const APP = "https://app.waadafood.com";
 
 // Se limpia el SVG exportado de Illustrator (cabecera XML y comentarios) y se le da un nombre accesible.
-const LOGO = logoSvg
+export const LOGO = logoSvg
     .replace(/<\?xml[^>]*\?>/, "")
     .replace(/<!--[\s\S]*?-->/g, "")
     .replace("<svg ", '<svg class="logo" role="img" aria-label="Waada" ');
@@ -134,7 +134,9 @@ section.end{background:#fff;color:var(--ink);text-align:center;padding:56px 0 60
 .btn.w svg{width:18px;height:18px}
 .btn.w:active{transform:scale(.97)}
 footer{background:#fff;padding:26px 0 calc(96px + env(safe-area-inset-bottom))}
-footer .wrap{display:flex;justify-content:center}
+footer .wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+.legal{display:flex;gap:18px;font-size:13px;color:var(--mut)}
+.legal a{color:inherit;padding:6px 2px}
 footer .logo{display:block;height:16px;opacity:.9}
 .fab{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;justify-content:center;padding:0 20px calc(16px + env(safe-area-inset-bottom));pointer-events:none}
 .fab .btn{pointer-events:auto;min-height:48px;padding:0 20px 0 24px;gap:10px;border-radius:99px;font-size:16px;box-shadow:0 10px 24px -6px rgba(5,148,96,.6),0 2px 0 var(--gd)}
@@ -196,7 +198,7 @@ header .logo{height:24px}
 }
 `;
 
-const FAVICON = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2716%27 fill=%27%23059460%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23FF9300%27/%3E%3C/svg%3E";
+export const FAVICON = "data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2716%27 fill=%27%23059460%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%276%27 fill=%27%23FF9300%27/%3E%3C/svg%3E";
 
 export function landingHtml(): string {
     return `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8">
@@ -205,6 +207,14 @@ export function landingHtml(): string {
 <meta name="description" content="Una pantalla de compra simple para tu restaurante. Tus clientes piden en pocos toques y el pedido te llega a tu WhatsApp, con su ubicación.">
 <meta property="og:title" content="Waada · Recibe pedidos en tu WhatsApp">
 <meta property="og:description" content="Tus clientes piden en pocos toques y el pedido te llega a tu WhatsApp, con su ubicación.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://waadafood.com/">
+<meta property="og:locale" content="es_EC">
+<meta property="og:image" content="https://waadafood.com/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://waadafood.com/">
 <meta name="theme-color" content="#059460">
 <link rel="preload" href="/fonts/bricolage-700-v1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="${FAVICON}">
@@ -295,7 +305,7 @@ export function landingHtml(): string {
 
 </main>
 
-<footer><div class="wrap"><a href="/" aria-label="Waada, inicio">${LOGO}</a></div></footer>
+<footer><div class="wrap"><a href="/" aria-label="Waada, inicio">${LOGO}</a><nav class="legal"><a href="/privacidad">Privacidad</a><a href="/terminos">Términos</a></nav></div></footer>
 
 <div class="fab"><a class="btn p" href="${APP}/sign-up">Crear mi página gratis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
 
