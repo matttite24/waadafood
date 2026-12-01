@@ -3,11 +3,15 @@ import { useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
 import { api } from "@convex/_generated/api";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { useStore } from "@/components/panel/PanelLayout";
 import OrderDetail from "@/components/panel/OrderDetail";
 import { Empty, IconButton, Spinner, StatusBadge } from "@/components/panel/kit";
 import { errorText } from "@/components/panel/PublishBar";
 import { IconBloqueado, IconDinero, IconDomicilio, IconLocal, IconPedidos, IconSinSonido, IconSonido, IconAviso } from "@/components/icons";
 import { isSoundOn, setSound } from "@/lib/alerts";
+import { usePush } from "@/lib/push";
+import { Link } from "react-router-dom";
 import { NEXT_ACTION, STATUS_LABEL, ago, itemSummary, money, timeOf, type OrderRow } from "@/lib/orders";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +64,11 @@ function OrderCard({ o, now, onOpen, onAdvance }: { o: OrderRow; now: number; on
 export default function Pedidos() {
     const orders = useQuery(api.orders.listMine);
     const setStatus = useMutation(api.orders.setStatus);
+    const setPaused = useMutation(api.stores.setPaused);
+    const store = useStore();
+    const push = usePush();
+    const [hideNudge, setHideNudge] = useState(() => { try { return Number(localStorage.getItem("waada-push-nudge") ?? 0) > Date.now(); } catch { return false; } });
+    const paused = store.paused === true;
     const [picked, setPicked] = useState<Filter | null>(null);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [sound, setSoundState] = useState(isSoundOn);
@@ -91,6 +100,23 @@ export default function Pedidos() {
                     </IconButton>
                 </div>
             </div>
+            <div className={cn("mb-3 flex items-center justify-between gap-3 rounded-2xl border p-3", paused ? "border-amber-300 bg-amber-50" : "bg-card")}>
+                <div className="min-w-0">
+                    <p className="text-base font-semibold">{paused ? "Pedidos en pausa" : "Recibiendo pedidos"}</p>
+                    <p className="text-sm text-muted-foreground">{paused ? "Tu página dice «Cerrado ahora». Puede tardar 1 minuto." : "Pausa si estás saturado o cerraste."}</p>
+                </div>
+                <Switch aria-label="Recibir pedidos" checked={!paused}
+                    onCheckedChange={async (on) => { try { await setPaused({ paused: !on }); } catch (e) { toast.error(errorText(e, "No se pudo cambiar")); } }} />
+            </div>
+            {!hideNudge && (push.state === "off" || push.state === "needs-install") && (
+                <div className="mb-3 flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-3">
+                    <p className="min-w-0 flex-1 text-sm"><b>No te pierdas pedidos.</b> {push.state === "off" ? "Activa los avisos y suenan aunque la app esté cerrada." : "Instala la app para recibir avisos."}</p>
+                    {push.state === "off"
+                        ? <Button size="sm" disabled={push.busy} onClick={async () => { const r = await push.enable(); if (r !== "ok") toast.error("No se pudieron activar. Revisa Cuenta."); }}>Activar</Button>
+                        : <Button size="sm" asChild><Link to="/cuenta">Cómo</Link></Button>}
+                    <Button size="sm" variant="ghost" aria-label="Ahora no" onClick={() => { try { localStorage.setItem("waada-push-nudge", String(Date.now() + 7 * 86400000)); } catch { /* sin almacenamiento */ } setHideNudge(true); }}>✕</Button>
+                </div>
+            )}
             {!sound && <p className="mb-3 -mt-1 text-sm text-muted-foreground">Activa el sonido (arriba) para que suene cuando llegue un pedido.</p>}
 
             <div className="mb-4 flex gap-2" role="tablist">

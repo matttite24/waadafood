@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { useStore } from "@/components/panel/PanelLayout";
 import { Section } from "@/components/panel/kit";
 import PublishBar, { errorText } from "@/components/panel/PublishBar";
+import WhatsAppSheet from "@/components/panel/WhatsAppSheet";
 import StoreSettingsSheet, { type ProfileForm } from "@/components/panel/StoreSettingsSheet";
 import { IconCompartir, IconCopiar, IconDomicilio, IconDinero, IconEditar, IconEnlace, IconLocal, IconQr, IconSalir, IconOk, IconAviso } from "@/components/icons";
+import { usePush } from "@/lib/push";
 import { formatWhatsApp } from "../../../shared/phone";
 import { LIMITS } from "../../../shared/limits";
 import { freeLimit, profileSteps } from "../../../shared/plan";
@@ -21,6 +23,8 @@ export default function Cuenta() {
     const updateProfile = useMutation(api.stores.updateProfile);
     const stats = useQuery(api.stats.summary);
     const [editing, setEditing] = useState(false);
+    const [changingWa, setChangingWa] = useState(false);
+    const push = usePush();
     const link = `https://waadafood.com/${store.slug}`;
     const { delivery, payments } = store.draftMenu.store;
 
@@ -66,9 +70,47 @@ export default function Cuenta() {
                     <Button asChild variant="soft" className="mt-2 w-full"><Link to="/cuenta/qr"><IconQr />Mi QR para imprimir</Link></Button>
                 </Section>
 
+                <Section title="Avisos de pedidos">
+                    {push.state === "on" && (
+                        <>
+                            <p className="flex items-center gap-2 text-base font-medium text-primary"><IconOk weight="bold" className="size-5" />Activados en este dispositivo</p>
+                            <p className="mt-1 text-sm text-muted-foreground">Te avisamos de cada pedido aunque la app esté cerrada.</p>
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                <Button variant="soft" onClick={async () => {
+                                    try { const r = await push.sendTest({}); toast[r.sent > 0 ? "success" : "error"](r.sent > 0 ? "Aviso enviado. Debería sonar en unos segundos." : "No se pudo enviar. Desactiva y vuelve a activar los avisos."); }
+                                    catch (e) { toast.error(errorText(e, "No se pudo enviar el aviso")); }
+                                }}>Enviar aviso de prueba</Button>
+                                <Button variant="ghost" disabled={push.busy} onClick={() => void push.disable()}>Desactivar</Button>
+                            </div>
+                        </>
+                    )}
+                    {push.state === "off" && (
+                        <>
+                            <p className="text-base">Entérate de cada pedido aunque tengas la app cerrada o el teléfono bloqueado.</p>
+                            <Button className="mt-3 w-full" disabled={push.busy} onClick={async () => {
+                                const r = await push.enable();
+                                if (r === "ok") toast.success("Avisos activados"); else if (r === "denied") toast.error("Los bloqueaste en tu navegador. Actívalos en los ajustes del sitio."); else toast.error("No se pudieron activar. Inténtalo de nuevo.");
+                            }}>{push.busy ? "Activando…" : "Activar avisos"}</Button>
+                        </>
+                    )}
+                    {push.state === "denied" && <p className="text-base">Bloqueaste los avisos en este navegador. Para volver a activarlos, entra a los ajustes del sitio (el candado junto a la dirección) y permite las notificaciones.</p>}
+                    {push.state === "needs-install" && (
+                        <div className="text-base">
+                            <p>En iPhone los avisos funcionan cuando instalas Waada en tu pantalla de inicio:</p>
+                            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
+                                <li>Toca el botón <b>Compartir</b> (el cuadro con una flecha hacia arriba) en Safari.</li>
+                                <li>Elige <b>Añadir a pantalla de inicio</b>.</li>
+                                <li>Abre Waada desde ese ícono y vuelve a esta pantalla para activar los avisos.</li>
+                            </ol>
+                        </div>
+                    )}
+                    {push.state === "unsupported" && <p className="text-base text-muted-foreground">Este navegador no permite avisos. Prueba con Chrome, o con Safari actualizado en iPhone.</p>}
+                    {push.canInstall && <Button variant="outline" className="mt-3 w-full" onClick={() => void push.installApp()}>Instalar la app en este dispositivo</Button>}
+                </Section>
+
                 <Section title={store.name} icon={<IconLocal />} action={<Button size="sm" variant="outline" onClick={() => setEditing(true)}><IconEditar />Editar</Button>}>
                     <ul className="space-y-2 text-base">
-                        <li className="flex items-center gap-3"><span className="text-muted-foreground">WhatsApp</span><span className="font-medium">{formatWhatsApp(store.waNumber)}</span></li>
+                        <li className="flex items-center gap-3"><span className="text-muted-foreground">WhatsApp</span><span className="font-medium">{formatWhatsApp(store.waNumber)}</span><Button size="sm" variant="ghost" className="ml-auto" onClick={() => setChangingWa(true)}>Cambiar</Button></li>
                         <li className="flex items-center gap-3">
                             {store.waVerified
                                 ? <span className="flex items-center gap-1.5 text-sm text-emerald-700"><IconOk weight="bold" className="size-4" />Número verificado</span>
@@ -123,6 +165,7 @@ export default function Cuenta() {
 
             <div className="h-36" />
             <PublishBar store={store} />
+            <WhatsAppSheet open={changingWa} current={store.waNumber} onClose={() => setChangingWa(false)} />
             <StoreSettingsSheet open={editing} store={store} onClose={() => setEditing(false)} onSave={onSaveProfile} />
         </>
     );

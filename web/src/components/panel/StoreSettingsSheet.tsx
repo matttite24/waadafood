@@ -20,6 +20,10 @@ export interface ProfileForm {
 
 const CATEGORIES = ["Hamburguesas", "Pizzas", "Pollo", "Comida típica", "Mariscos", "Parrilla", "Postres", "Café", "Bebidas", "Desayunos"];
 
+const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+type Hours = NonNullable<StoreSettings["hours"]>;
+const DEFAULT_HOURS: Hours = Array.from({ length: 7 }, () => ({ open: "09:00", close: "21:00" }));
+
 function Row({ icon, label, hint, children }: { icon: React.ReactNode; label: string; hint?: string; children: React.ReactNode }) {
     return (
         <label className="flex items-center justify-between gap-4">
@@ -35,7 +39,7 @@ function Row({ icon, label, hint, children }: { icon: React.ReactNode; label: st
     );
 }
 
-/** Datos del local: nombre, categoría, color, entrega y pagos. El WhatsApp y el enlace no se cambian desde aquí. */
+/** Datos del local: nombre, categoría, color, entrega, horario y pagos. El WhatsApp se cambia desde Cuenta y el enlace no se cambia. */
 export default function StoreSettingsSheet({
     open, store, onClose, onSave,
 }: {
@@ -57,7 +61,8 @@ export default function StoreSettingsSheet({
     const nameErr = f.name.trim().length < 2 ? "Escribe el nombre de tu local." : null;
     const noMode = !s.delivery.enabled && !s.delivery.pickup;
     const noPayment = s.payments.length === 0;
-    const problem = nameErr ?? (noMode ? "Activa al menos una forma de entrega." : noPayment ? "Activa al menos una forma de pago." : null);
+    const badHours = !!s.hours && s.hours.some((d) => d && d.open === d.close);
+    const problem = nameErr ?? (badHours ? "Revisa el horario: abrir y cerrar no pueden ser la misma hora." : noMode ? "Activa al menos una forma de entrega." : noPayment ? "Activa al menos una forma de pago." : null);
     const dirty = JSON.stringify(f) !== JSON.stringify(initial);
 
     return (
@@ -95,6 +100,35 @@ export default function StoreSettingsSheet({
                                         <Input maxLength={80} autoComplete="off" autoCapitalize="sentences" value={s.delivery.note ?? ""} onChange={(e) => setDelivery({ note: e.target.value || undefined })} />
                                     </Field>
                                 </>
+                            )}
+                        </div>
+                    </Section>
+
+                    <Section title="Horario">
+                        <div className="flex flex-col gap-4">
+                            <Row icon={<IconLocal />} label="Atender solo en horario" hint={s.hours ? "Fuera de horario tu página dice «Cerrado ahora»" : "Hoy tu página siempre está abierta"}>
+                                <Switch checked={!!s.hours} onCheckedChange={(c) => setS({ hours: c ? DEFAULT_HOURS : undefined })} />
+                            </Row>
+                            {s.hours && (
+                                <ul className="flex flex-col gap-3">
+                                    {DAYS.map((name, i) => {
+                                        const d = s.hours![i];
+                                        const set = (v: Hours[number] | null) => setS({ hours: s.hours!.map((x, j) => (j === i ? v : x)) as Hours });
+                                        return (
+                                            <li key={name} className="flex items-center gap-3">
+                                                <Switch aria-label={`${name} abierto`} checked={!!d} onCheckedChange={(c) => set(c ? { open: "09:00", close: "21:00" } : null)} />
+                                                <span className="w-24 text-base font-medium">{name}</span>
+                                                {d ? (
+                                                    <span className="flex flex-1 items-center gap-2">
+                                                        <Input type="time" aria-label={`${name}: abre`} className="h-11 px-2" value={d.open} onChange={(e) => e.target.value && set({ ...d, open: e.target.value })} />
+                                                        <span aria-hidden className="text-muted-foreground">a</span>
+                                                        <Input type="time" aria-label={`${name}: cierra`} className="h-11 px-2" value={d.close} onChange={(e) => e.target.value && set({ ...d, close: e.target.value })} />
+                                                    </span>
+                                                ) : <span className="text-sm text-muted-foreground">Cerrado</span>}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
                             )}
                         </div>
                     </Section>

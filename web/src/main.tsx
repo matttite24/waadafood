@@ -41,3 +41,8 @@ createRoot(document.getElementById('root')!).render(
         </KindeProvider>
     </StrictMode>
 );
+
+// Service worker: necesario para los avisos de pedidos con la app cerrada y para poder instalar el panel.
+if ("serviceWorker" in navigator && import.meta.env.PROD) {
+    window.addEventListener("load", () => { navigator.serviceWorker.register("/sw.js").catch(() => {}); });
+}
