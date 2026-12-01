@@ -219,7 +219,7 @@ export function landingHtml(): string {
   <div>
     <p class="eyebrow">Como un Linktree, pero para gente con hambre.</p>
     <h1>Pedidos por WhatsApp, <em>sin pasarte el día contestando mensajes.</em></h1>
-    <p class="lead">Regístrate gratis y recibe 50 pedidos al mes sin pagar nada.</p>
+    <p class="lead">Regístrate gratis y recibe hasta 40 pedidos al mes sin pagar nada.</p>
     <div class="cta-d"><a class="btn p" href="${APP}/sign-up">Crear mi página gratis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
   </div>
   <div class="stage" aria-hidden="true">
@@ -280,17 +280,17 @@ export function landingHtml(): string {
       <span class="tag">Gratis</span>
       <div class="pr"><b>$0</b><small>al mes (sí, cero)</small></div>
       <p class="pd">Para probar sin miedo ni tarjeta.</p>
-      <ul><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>50 pedidos cada mes</li><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Tu página con tu marca</li><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Panel en vivo con mapa</li></ul>
+      <ul><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>30 pedidos cada mes</li><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>+10 si completas tu perfil</li><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Tu página con tu marca</li><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Panel en vivo con mapa</li></ul>
       <a class="btn p plan-cta" href="${APP}/sign-up">Crear mi página gratis <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     </div>
     <div class="plan pro">
       <span class="tag">Pro</span>
       <div class="pr"><b>$9</b><small>al mes</small></div>
-      <p class="pd">Para cuando te vaya tan bien que 50 se queden cortos.</p>
+      <p class="pd">Para cuando te vaya tan bien que 40 se queden cortos.</p>
       <ul><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Pedidos sin límite</li><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Reportes completos</li><li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Todo lo del plan gratis</li></ul>
     </div>
   </div>
-  <p class="fine">El contador se reinicia el día 1 de cada mes: otra vez 50 pedidos gratis.</p>
+  <p class="fine">30 pedidos gratis al mes, y 10 más cuando completes tu perfil. El contador se reinicia el día 1.</p>
 </div></section>
 
 </main>

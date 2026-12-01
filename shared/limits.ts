@@ -9,7 +9,9 @@ export const LIMITS = {
     productNameMax: 40,
     originalPhotoMaxBytes: 12 * 1024 * 1024,
     uploadedVariantMaxBytes: 400 * 1024,
-    freeOrdersPerMonth: 50,
+    /** Pedidos gratis al mes. Quien completa su perfil gana `freeBonusOrders` más (ver shared/plan.ts). */
+    freeOrdersPerMonth: 30,
+    freeBonusOrders: 10,
 } as const;
 
 export const RESERVED_SLUGS = [

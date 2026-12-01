@@ -2,7 +2,7 @@ import { internalMutation, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { getOwnerId, requireOwnerId } from "./auth";
-import { LIMITS } from "../shared/limits";
+import { freeLimit } from "../shared/plan";
 import { deliveryFee, optionsOf, productTotal, variantOf } from "../shared/price";
 
 /** Una línea del pedido, tal como se guarda (sin referencias al menú, que puede cambiar). */
@@ -167,8 +167,9 @@ export const listMine = query({
         if (!store) return [];
         const rows = await ctx.db.query("orders").withIndex("by_store_created", (q) => q.eq("storeId", store._id)).order("desc").take(100);
         const pro = isPro(store);
+        const limit = freeLimit(store);
         return rows.map((o) => {
-            const locked = !pro && o.monthSeq > LIMITS.freeOrdersPerMonth;
+            const locked = !pro && o.monthSeq > limit;
             if (locked) {
                 return { _id: o._id, code: o.code, createdAt: o.createdAt, status: o.status, monthSeq: o.monthSeq, locked: true as const };
             }
@@ -211,7 +212,7 @@ export const setStatus = mutation({
         const order = await ctx.db.get(id);
         const store = order ? await ctx.db.get(order.storeId) : null;
         if (!order || !store || store.ownerId !== ownerId) throw new Error("Pedido no encontrado");
-        if (!isPro(store) && order.monthSeq > LIMITS.freeOrdersPerMonth) throw new Error("Activa Pro para gestionar este pedido");
+        if (!isPro(store) && order.monthSeq > freeLimit(store)) throw new Error("Activa Pro para gestionar este pedido");
         if (!NEXT[order.status].includes(status)) throw new Error("Cambio de estado no permitido");
         await ctx.db.patch(id, { status });
 

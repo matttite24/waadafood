@@ -461,7 +461,7 @@ El dueño opera desde su teléfono, el mismo donde le llega el WhatsApp. **El pa
 - **Pedidos:** tarjetas grandes (código, hora relativa, total, domicilio o retiro), filtros Nuevos / En curso / Hechos. El detalle muestra ítems, **Abrir en Maps**, un mapa pequeño (Leaflet + OSM, cargado solo en esa pantalla), y los botones de estado. No hay "Responder por WhatsApp": el kiosko no conoce el número del cliente (el mensaje le llega al dueño por WhatsApp y ahí se responde).
 - **Menú:** lista de los ≤ 5 productos con interruptor de **Agotado**. Cada producto abre una hoja inferior con variantes, grupos y foto. **Vista previa** a pantalla completa: un `<iframe>` al que el panel envía el borrador por POST (ver §7); el kiosko lo muestra sin leer la caché ni guardar pedidos. Indicador "Cambios sin publicar" y botón **Publicar** fijo abajo. No hay historial de versiones: publicar reemplaza lo anterior.
 - **Reportes:** ventas del día, la semana y el mes, ticket promedio, aceptación del upsell y el embudo.
-- **Cuenta:** datos del local, WhatsApp verificado, horario, plan y uso ("32 de 50 pedidos este mes"), link del kiosko con **Copiar** y **Compartir** (`navigator.share`), **Mi QR** (sección 12.6) y la opción de aparecer en el directorio.
+- **Cuenta:** datos del local, WhatsApp verificado, horario, plan y uso ("32 de 40 pedidos este mes") con la lista de avance del perfil, link del kiosko con **Copiar** y **Compartir** (`navigator.share`), **Mi QR** (sección 12.6) y la opción de aparecer en el directorio.
 
 ### 12.6 QR para imprimir
 - El panel genera el QR en el navegador (librería de QR mínima, salida SVG) para `waadafood.com/{slug}?src={lugar}`. El comercio crea varios, uno por lugar ("terminal", "colegio", "parque").
@@ -479,20 +479,28 @@ El panel es React + Radix, más pesado que el kiosko, y eso es aceptable: lo usa
 | | Gratis | Pro |
 |---|---|---|
 | Precio | $0 | **$9/mes** o **$90/año** |
-| Pedidos | 50 por mes calendario (se renueva el día 1) | Ilimitados |
+| Pedidos | **30** por mes calendario (se renueva el día 1), **+10** al completar el perfil (40 en total) | Ilimitados |
 | Kiosko (5 productos, extras, upsell, Agotado) | ✓ | ✓ |
 | QR por lugar | ✓ | ✓ |
-| Pedidos en el panel con mapa y push | ✓ hasta el pedido 50 | ✓ |
+| Pedidos en el panel con mapa y push | ✓ hasta el límite del mes (30 o 40) | ✓ |
 | Reportes | Total del mes | Completos + embudo |
 | Horario automático | — | ✓ |
 | Sucursales / varios números | — | ✓ |
 | Pie de página "Pide con Waada" | Normal | Reducido (nunca se quita) |
 
+### Premio por perfil completo (+10 pedidos al mes)
+El límite base es **30**. Al cumplir los tres pasos sobre lo **publicado** el comercio gana **+10** (40 en total):
+1. Al menos 3 productos con foto.
+2. Entrega (domicilio o retiro) y forma de pago configuradas.
+3. Categoría del local.
+
+El premio se evalúa al publicar y al guardar el perfil, se gana **una sola vez** (`stores.bonusUnlocked`) y **no se retira** aunque luego cambie algo. La verificación del WhatsApp se sumará como cuarto paso cuando exista (`shared/plan.ts`).
+
 ### Regla de oro al pasar el límite
-**Nunca se bloquea al comensal.** Desde el pedido 51 del mes (`monthSeq > 50`) en un comercio gratuito:
+**Nunca se bloquea al comensal.** Al superar el límite del mes (`monthSeq > freeLimit`: 30, o 40 con el premio) en un comercio gratuito:
 - El kiosko sigue funcionando y el pedido **sí llega al WhatsApp**.
 - En el panel aparece **bloqueado**: código y hora visibles; detalle, mapa y reportes ocultos tras "Activa Pro para verlo". **El ocultamiento se aplica en la consulta de Convex**, no solo en la interfaz.
-- Avisos al comercio al llegar a 40/50 y a 50/50 (push + banner).
+- Avisos al comercio al llegar al 80 % y al 100 % del límite (push + banner).
 
 ### Cobro (MVP: manual)
 - Transferencia o QR de pago. El comercio sube el comprobante y el administrador activa el plan (`plan`, `planUntil`) desde `admin.setPlan`.
@@ -562,9 +570,9 @@ Reglas:
 - ✅ Se ve dónde se pierde la gente, por paso.
 
 **F4.5 — Planes, verificación y captación** (solo con 5 comercios usando el kiosko)
-- Verificación del WhatsApp, conteo mensual, bloqueo en el panel desde el pedido 51, activación manual de Pro.
+- Verificación del WhatsApp, conteo mensual, bloqueo en el panel al pasar el límite, premio de +10 pedidos por perfil completo, activación manual de Pro.
 - Página de captación en `/` (qué es, precio y "Registrarme" que lleva a `app.waadafood.com`) y pie de página con `?ref=`.
-- ✅ Un comercio gratuito con 51 pedidos sigue recibiendo el pedido 51 en WhatsApp y lo ve bloqueado en el panel.
+- ✅ Un comercio gratuito que pasa su límite sigue recibiendo el pedido siguiente en WhatsApp y lo ve bloqueado en el panel.
 
 **F5 — Después del MVP**
 - Pago automático de Pro, sucursales, dominio propio por comercio, costo de envío por zona.

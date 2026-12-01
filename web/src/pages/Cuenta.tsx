@@ -12,6 +12,7 @@ import StoreSettingsSheet, { type ProfileForm } from "@/components/panel/StoreSe
 import { IconCompartir, IconCopiar, IconDomicilio, IconDinero, IconEditar, IconEnlace, IconLocal, IconQr, IconSalir, IconOk, IconAviso } from "@/components/icons";
 import { formatWhatsApp } from "../../../shared/phone";
 import { LIMITS } from "../../../shared/limits";
+import { freeLimit, profileSteps } from "../../../shared/plan";
 
 export default function Cuenta() {
     const store = useStore();
@@ -46,7 +47,10 @@ export default function Cuenta() {
 
     const used = stats?.month.orders ?? 0;
     const isFree = store.plan !== "pro";
-    const pct = Math.min(100, Math.round((used / LIMITS.freeOrdersPerMonth) * 100));
+    const limit = freeLimit(store);
+    const pct = Math.min(100, Math.round((used / limit) * 100));
+    const steps = profileSteps(store);
+    const stepsDone = steps.filter((x) => x.done).length;
 
     return (
         <>
@@ -80,12 +84,34 @@ export default function Cuenta() {
                         <>
                             <div className="mb-2 flex items-baseline justify-between">
                                 <span className="text-sm text-muted-foreground">Pedidos de este mes</span>
-                                <span className="font-semibold tabular-nums">{used} de {LIMITS.freeOrdersPerMonth}</span>
+                                <span className="font-semibold tabular-nums">{used} de {limit}</span>
                             </div>
-                            <div className="h-2.5 rounded-full bg-muted" role="progressbar" aria-valuenow={used} aria-valuemin={0} aria-valuemax={LIMITS.freeOrdersPerMonth}>
+                            <div className="h-2.5 rounded-full bg-muted" role="progressbar" aria-valuenow={used} aria-valuemin={0} aria-valuemax={limit}>
                                 <div className={`h-2.5 rounded-full ${pct >= 80 ? "bg-amber-500" : "bg-primary"}`} style={{ width: `${pct}%` }} />
                             </div>
                             <p className="mt-2 text-sm text-muted-foreground">Pasado el límite, tus clientes siguen pidiendo, pero el detalle se oculta aquí hasta activar Pro.</p>
+
+                            {store.bonusUnlocked ? (
+                                <p className="mt-4 flex items-start gap-2 rounded-xl bg-primary/10 p-3 text-sm font-medium text-primary">
+                                    <IconOk weight="bold" className="mt-0.5 size-4 shrink-0" />
+                                    Perfil completo: ganaste {LIMITS.freeBonusOrders} pedidos gratis más cada mes.
+                                </p>
+                            ) : (
+                                <div className="mt-4 rounded-xl border border-border p-3">
+                                    <p className="text-sm font-semibold">Completa tu perfil y gana +{LIMITS.freeBonusOrders} pedidos al mes <span className="font-normal text-muted-foreground">({stepsDone} de {steps.length})</span></p>
+                                    <ul className="mt-2 space-y-1.5">
+                                        {steps.map((x) => (
+                                            <li key={x.id} className={`flex items-start gap-2 text-sm ${x.done ? "text-muted-foreground line-through" : ""}`}>
+                                                <span className={`mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full ${x.done ? "bg-primary text-primary-foreground" : "border border-border"}`}>
+                                                    {x.done && <IconOk weight="bold" className="size-3" />}
+                                                </span>
+                                                {x.label}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                    <p className="mt-2 text-xs text-muted-foreground">Cuenta lo que ven tus clientes: publica los cambios para que sumen.</p>
+                                </div>
+                            )}
                         </>
                     ) : (
                         <p className="text-base">Pedidos ilimitados y reportes completos.</p>

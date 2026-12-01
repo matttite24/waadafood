@@ -1,10 +1,11 @@
 import { internalQuery, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
-import type { Doc } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { getOwnerId, requireOwnerId } from "./auth";
 import { LIMITS, RESERVED_SLUGS, SLUG_RE } from "../shared/limits";
 import { normalizeWhatsApp } from "../shared/phone";
+import { profileComplete } from "../shared/plan";
 import { vMenu } from "./menuValidators";
 
 type Menu = Doc<"stores">["draftMenu"];
@@ -82,6 +83,12 @@ export function assertMenuLimits(menu: Menu) {
             if (!(price >= 0) || price > 10000) throw new Error("Precio inválido");
         }
     }
+}
+
+/** Si el perfil quedó completo, gana el premio de pedidos extra (una sola vez; no se retira aunque luego cambie algo). */
+async function unlockBonusIfComplete(ctx: MutationCtx, storeId: Id<"stores">) {
+    const store = await ctx.db.get(storeId);
+    if (store && !store.bonusUnlocked && profileComplete(store)) await ctx.db.patch(storeId, { bonusUnlocked: true });
 }
 
 /** Comercio del usuario autenticado (null si no hay sesión o aún no se registró). */
@@ -165,6 +172,7 @@ export const publish = mutation({
         const version = store.publishedVersion + 1;
         const menu = { ...store.draftMenu, version };
         await ctx.db.patch(store._id, { publishedMenu: menu, publishedVersion: version });
+        await unlockBonusIfComplete(ctx, store._id);
         return version;
     },
 });
@@ -189,5 +197,6 @@ export const updateProfile = mutation({
         if (name.length < 2 || name.length > 60) throw new Error("El nombre debe tener entre 2 y 60 caracteres");
         const category = args.category?.trim().slice(0, 40) || undefined;
         await ctx.db.patch(store._id, { name, category, draftMenu: { ...store.draftMenu, store: { ...store.draftMenu.store, name } } });
+        await unlockBonusIfComplete(ctx, store._id);
     },
 });

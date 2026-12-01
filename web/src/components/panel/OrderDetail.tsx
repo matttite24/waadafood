@@ -54,7 +54,7 @@ export default function OrderDetail({ order, onClose }: { order: OrderRow | null
                     {order?.locked && (
                         <Section className="flex items-start gap-3 bg-muted">
                             <IconBloqueado className="mt-0.5 size-5 shrink-0" />
-                            <p className="text-sm">Este pedido pasó el límite de 50 del mes del plan gratuito. Tu cliente sí lo envió por WhatsApp. <b>Activa Pro para verlo aquí.</b></p>
+                            <p className="text-sm">Este pedido pasó el límite mensual del plan gratuito. Tu cliente sí lo envió por WhatsApp. <b>Activa Pro para verlo aquí.</b></p>
                         </Section>
                     )}
                     {o && (
