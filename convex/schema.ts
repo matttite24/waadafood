@@ -11,6 +11,8 @@ export default defineSchema({
         waVerified: v.boolean(),
         /** Premio por perfil completo (+10 pedidos gratis al mes). Se gana una vez y no se retira. */
         bonusUnlocked: v.optional(v.boolean()),
+        /** «Pausar pedidos»: el kiosko se muestra cerrado mientras esté activo, sin tocar el horario. */
+        paused: v.optional(v.boolean()),
         plan: v.union(v.literal("free"), v.literal("pro")),
         planUntil: v.optional(v.number()),
         draftMenu: vMenu,

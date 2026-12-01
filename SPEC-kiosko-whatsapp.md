@@ -271,7 +271,7 @@ Configurar `assets.run_worker_first` para que `/:slug`, `/i/*` y `/api/*` pasen 
 ## 7. El HTML del kiosko (`worker/render.ts`)
 
 ```tsx
-const MENU_TTL = 300; // segundos
+const MENU_TTL = 60; // segundos (antes 300: «Pausar pedidos» y los cambios se ven en ≤ 1 min)
 
 if (/^[a-z0-9-]{2,40}$/.test(slug)) {
   const key = new Request(`https://cache.local/menu/${slug}`);
@@ -293,7 +293,7 @@ if (/^[a-z0-9-]{2,40}$/.test(slug)) {
 Requisitos:
 - En el `tsconfig`: `"jsx": "react-jsx"` y `"jsxImportSource": "preact"`.
 - **La caché del Worker solo funciona en el dominio propio**, no en `workers.dev`. Probar siempre en `waadafood.com`.
-- Cambios publicados se ven en el kiosko en hasta 5 minutos (lo que dura la caché). El panel lo avisa: "Publicado, visible en unos minutos".
+- Cambios publicados y «Pausar pedidos» se ven en el kiosko en hasta 1 minuto (lo que dura la caché). El panel lo avisa: "Publicado, visible en unos minutos".
 
 Estructura del HTML devuelto:
 
@@ -462,6 +462,16 @@ El dueño opera desde su teléfono, el mismo donde le llega el WhatsApp. **El pa
 - **Menú:** lista de los ≤ 5 productos con interruptor de **Agotado**. Cada producto abre una hoja inferior con variantes, grupos y foto. **Vista previa** a pantalla completa: un `<iframe>` al que el panel envía el borrador por POST (ver §7); el kiosko lo muestra sin leer la caché ni guardar pedidos. Indicador "Cambios sin publicar" y botón **Publicar** fijo abajo. No hay historial de versiones: publicar reemplaza lo anterior.
 - **Reportes:** ventas del día, la semana y el mes, ticket promedio, aceptación del upsell y el embudo.
 - **Cuenta:** datos del local, WhatsApp verificado, horario, plan y uso ("32 de 40 pedidos este mes") con la lista de avance del perfil, link del kiosko con **Copiar** y **Compartir** (`navigator.share`), **Mi QR** (sección 12.6) y la opción de aparecer en el directorio.
+
+### 12.5b Implementado después del primer MVP
+- **Avisos push con la app cerrada** (`convex/push.ts`, `convex/pushSend.ts`, `web/public/sw.js`): claves VAPID en Convex (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`) y la pública en `VITE_VAPID_PUBLIC_KEY`. Cada pedido nuevo programa un aviso; con el límite gratuito pasado el aviso no revela el detalle. En iPhone exige instalar la app en la pantalla de inicio. Cuenta tiene «Enviar aviso de prueba».
+- **Panel instalable**: `manifest.webmanifest` + íconos (192, 512, maskable, apple-touch, insignia).
+- **Pausar pedidos**: interruptor en Pedidos (`stores.paused`). El kiosko lo recibe junto al menú y muestra «Cerrado ahora».
+- **Horario editable** en Datos del local (7 días, turnos que pasan de medianoche permitidos).
+- **Cambiar el WhatsApp** (`stores.updateWhatsApp`): actualiza también el menú publicado y quita la verificación.
+- **Demo pública** en `/demo` (menú en el código, no envía nada, muestra el mensaje que llegaría).
+- **Páginas legales** `/privacidad` y `/terminos`, e imagen para compartir `/og.jpg`.
+- **Pruebas**: `pnpm test` (convex-test) cubre el aislamiento entre comercios, el cambio de WhatsApp, el horario, el límite gratuito y el premio.
 
 ### 12.6 QR para imprimir
 - El panel genera el QR en el navegador (librería de QR mínima, salida SVG) para `waadafood.com/{slug}?src={lugar}`. El comercio crea varios, uno por lugar ("terminal", "colegio", "parque").

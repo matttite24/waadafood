@@ -14,6 +14,8 @@ import type * as http from "../http.js";
 import type * as images from "../images.js";
 import type * as menuValidators from "../menuValidators.js";
 import type * as orders from "../orders.js";
+import type * as push from "../push.js";
+import type * as pushSend from "../pushSend.js";
 import type * as stats from "../stats.js";
 import type * as stores from "../stores.js";
 
@@ -30,6 +32,8 @@ declare const fullApi: ApiFromModules<{
   images: typeof images;
   menuValidators: typeof menuValidators;
   orders: typeof orders;
+  push: typeof push;
+  pushSend: typeof pushSend;
   stats: typeof stats;
   stores: typeof stores;
 }>;

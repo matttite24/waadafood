@@ -70,6 +70,12 @@ export function assertMenuLimits(menu: Menu) {
     if (delivery.fee !== undefined && !(delivery.fee >= 0 && delivery.fee <= 100)) throw new Error("Costo de envío inválido");
     if (delivery.note && delivery.note.length > 80) throw new Error("La nota de entrega es demasiado larga");
     if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw new Error("Color inválido");
+    const hours = menu.store.hours;
+    if (hours) {
+        if (hours.length !== 7) throw new Error("El horario debe tener 7 días");
+        const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+        for (const d of hours) if (d && (!HHMM.test(d.open) || !HHMM.test(d.close) || d.open === d.close)) throw new Error("Horario inválido");
+    }
     if (menu.upsells.length > L.upsells.max) throw new Error(`Máximo ${L.upsells.max} extras de combo`);
     for (const p of menu.products) {
         if (!p.name.trim() || p.name.length > L.productNameMax) throw new Error(`Nombre de producto inválido: máx. ${L.productNameMax} caracteres`);
@@ -182,7 +188,8 @@ export const getPublishedBySlug = internalQuery({
     args: { slug: v.string() },
     handler: async (ctx, { slug }) => {
         const store = await ctx.db.query("stores").withIndex("by_slug", (q) => q.eq("slug", slug)).first();
-        return store?.publishedMenu ?? null;
+        if (!store?.publishedMenu) return null;
+        return { ...store.publishedMenu, paused: store.paused === true };
     },
 });
 
@@ -198,5 +205,40 @@ export const updateProfile = mutation({
         const category = args.category?.trim().slice(0, 40) || undefined;
         await ctx.db.patch(store._id, { name, category, draftMenu: { ...store.draftMenu, store: { ...store.draftMenu.store, name } } });
         await unlockBonusIfComplete(ctx, store._id);
+    },
+});
+
+/** «Pausar pedidos»: el kiosko pasa a «Cerrado ahora» en cuanto vence su caché (≤ 1 min). */
+export const setPaused = mutation({
+    args: { paused: v.boolean() },
+    handler: async (ctx, { paused }) => {
+        const ownerId = await requireOwnerId(ctx);
+        const store = await ctx.db.query("stores").withIndex("by_owner", (q) => q.eq("ownerId", ownerId)).first();
+        if (!store) throw new Error("Comercio no encontrado");
+        await ctx.db.patch(store._id, { paused });
+    },
+});
+
+/**
+ * Cambia el WhatsApp del local (los pedidos llegan a ese número). Se actualiza también el menú ya publicado,
+ * para que el kiosko lo use enseguida, y la verificación vuelve a cero.
+ */
+export const updateWhatsApp = mutation({
+    args: { waNumber: v.string() },
+    handler: async (ctx, { waNumber }) => {
+        const ownerId = await requireOwnerId(ctx);
+        const store = await ctx.db.query("stores").withIndex("by_owner", (q) => q.eq("ownerId", ownerId)).first();
+        if (!store) throw new Error("Comercio no encontrado");
+        const wa = normalizeWhatsApp(waNumber);
+        if (!wa) throw new Error("El número de WhatsApp no parece válido. Ejemplo: 0988200451");
+        if (wa === store.waNumber) return;
+        const taken = await ctx.db.query("stores").withIndex("by_wa", (q) => q.eq("waNumber", wa)).first();
+        if (taken) throw new Error("Ese número de WhatsApp ya tiene una cuenta");
+        await ctx.db.patch(store._id, {
+            waNumber: wa,
+            waVerified: false,
+            draftMenu: { ...store.draftMenu, store: { ...store.draftMenu.store, phone: wa } },
+            ...(store.publishedMenu ? { publishedMenu: { ...store.publishedMenu, store: { ...store.publishedMenu.store, phone: wa } } } : {}),
+        });
     },
 });

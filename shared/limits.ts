@@ -16,6 +16,7 @@ export const LIMITS = {
 
 export const RESERVED_SLUGS = [
     'app', 'api', 'assets', 'i', 'health', 'panel', 'admin', 'www', 'login', 'static',
+    'demo', 'privacidad', 'terminos', 'fonts',
 ] as const;
 
 export const SLUG_RE = /^[a-z0-9-]{2,40}$/;

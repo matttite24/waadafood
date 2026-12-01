@@ -4,6 +4,7 @@ import type { Doc } from "./_generated/dataModel";
 import { getOwnerId, requireOwnerId } from "./auth";
 import { freeLimit } from "../shared/plan";
 import { deliveryFee, optionsOf, productTotal, variantOf } from "../shared/price";
+import { internal } from "./_generated/api";
 
 /** Una línea del pedido, tal como se guarda (sin referencias al menú, que puede cambiar). */
 export interface OrderItem {
@@ -148,6 +149,10 @@ export const create = internalMutation({
             monthSeq,
             createdAt: Date.now(),
         });
+
+        // Aviso al teléfono del dueño. Corre aparte: si falla, el pedido ya quedó guardado.
+        const locked = !isPro(store) && monthSeq > freeLimit(store);
+        await ctx.scheduler.runAfter(0, internal.pushSend.notifyOrder, { storeId: store._id, code: a.code, total: serverTotal, name, locked });
         return { id, duplicate: false };
     },
 });
