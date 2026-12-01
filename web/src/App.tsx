@@ -1,7 +1,7 @@
+import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useKindeAuth } from "@kinde-oss/kinde-auth-react";
 import { Toaster } from 'sonner';
-import { Button } from "./components/ui/button";
 import { ThemeProvider } from "./components/theme-provider";
 import PanelLayout from "./components/panel/PanelLayout";
 import SignInPage from "./pages/auth/SignInPage";
@@ -20,19 +20,15 @@ function Protected({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
 }
 
-/** Portada pública: aquí aterrizas al cerrar sesión. Con sesión activa pasa directo al panel. */
+/** La entrada pública es waadafood.com (login y registro salen de ahí). Sin sesión, "/" manda allá; con sesión, al panel. */
+const SITIO = import.meta.env.VITE_KIOSKO_URL || "https://waadafood.com";
 function Portada() {
-    const { isAuthenticated, isLoading, login, register } = useKindeAuth();
-    if (isLoading) return null;
-    if (isAuthenticated) return <Navigate to="/pedidos" replace />;
-    return (
-        <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 p-6 text-center">
-            <h1 className="text-3xl font-bold">Waada Panel</h1>
-            <p className="text-muted-foreground">Recibe pedidos por WhatsApp, con su ubicación en el mapa.</p>
-            <Button className="h-12" onClick={() => login({ audience: "convex" })}>Entrar</Button>
-            <Button variant="outline" className="h-12" onClick={() => register({ audience: "convex" })}>Crear cuenta</Button>
-        </main>
-    );
+    const { isAuthenticated, isLoading } = useKindeAuth();
+    useEffect(() => {
+        if (!isLoading && !isAuthenticated) window.location.replace(SITIO);
+    }, [isLoading, isAuthenticated]);
+    if (isLoading || !isAuthenticated) return null;
+    return <Navigate to="/pedidos" replace />;
 }
 
 export default function App() {
