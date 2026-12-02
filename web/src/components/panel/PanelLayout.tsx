@@ -62,7 +62,7 @@ export default function PanelLayout() {
     return (
         <div className="mx-auto min-h-screen max-w-md bg-background">
             <header
-                className="sticky top-0 z-30 flex items-center justify-center border-b bg-surface/70 px-4 backdrop-blur-xl backdrop-saturate-150"
+                className="fixed inset-x-0 top-0 z-30 mx-auto flex max-w-md items-center justify-center border-b bg-surface px-4"
                 style={{ paddingTop: "env(safe-area-inset-top)", height: "calc(56px + env(safe-area-inset-top))" }}
             >
                 <Logo />
@@ -75,7 +75,7 @@ export default function PanelLayout() {
                     {sound ? <IconSonido weight="fill" /> : <IconSinSonido />}
                 </Button>
             </header>
-            <main key={pathname} className="enter p-4 pb-36">
+            <main key={pathname} className="enter px-4 pb-36 pt-[calc(72px+env(safe-area-inset-top))]">
                 <Outlet context={store} />
             </main>
             {/* Barra flotante tipo píldora: sombra suave y separada de los bordes (respeta el área segura del iPhone). */}
@@ -96,10 +96,10 @@ export default function PanelLayout() {
                                     )
                                 }
                             >
-                                {({ isActive }) => (
+                                {() => (
                                     <>
                                         <Badge.Anchor>
-                                            <Icon size={24} weight={isActive ? "fill" : "regular"} />
+                                            <Icon size={24} />
                                             {to === "/menu" && hasUnpublished(store) && <Badge color="warning" size="sm" aria-label="Cambios sin publicar" />}
                                             {to === "/pedidos" && newCount > 0 && <Badge color="danger" size="sm">{newCount}</Badge>}
                                         </Badge.Anchor>

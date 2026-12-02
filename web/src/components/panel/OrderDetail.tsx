@@ -13,7 +13,11 @@ function MapPreview({ lat, lng }: { lat: number; lng: number }) {
     return <iframe title="Mapa" src={src} className="h-72 w-full rounded-xl border" loading="lazy" referrerPolicy="no-referrer" />;
 }
 
-export default function OrderDetail({ order, onClose }: { order: OrderRow | null; onClose: () => void }) {
+export default function OrderDetail({ order: orderProp, onClose }: { order: OrderRow | null; onClose: () => void }) {
+    // Al cerrar se conserva el último pedido hasta que la hoja termina de bajar (si no, se vacía y «da un salto»).
+    const [last, setLast] = useState(orderProp);
+    useEffect(() => { if (orderProp) setLast(orderProp); }, [orderProp]);
+    const order = orderProp ?? last;
     const setStatus = useMutation(api.orders.setStatus);
     const [confirmCancel, setConfirmCancel] = useState(false);
     const o = order && !order.locked ? (order as OpenOrder) : null;
@@ -42,7 +46,7 @@ export default function OrderDetail({ order, onClose }: { order: OrderRow | null
     const canCancel = order && !order.locked && (order.status === "enviado" || order.status === "confirmado");
 
     return (
-        <Drawer.Backdrop isOpen={!!order} onOpenChange={(v) => !v && onClose()}>
+        <Drawer.Backdrop isOpen={!!orderProp} onOpenChange={(v) => !v && onClose()}>
             <Drawer.Content placement="bottom"><Drawer.Dialog className="mx-auto w-full max-w-md">
                 <SheetHead
                     title={`Pedido #${order?.code ?? ""}`}

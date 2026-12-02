@@ -52,7 +52,7 @@ export default function MenuPage() {
             <ul className="flex flex-col gap-3">
                 {menu.products.map((p) => (
                     <li key={p.id}>
-                        <Card className="flex-row items-stretch">
+                        <Card className="flex-row items-stretch overflow-hidden transition-transform has-[[data-pressed]]:scale-[0.98] motion-reduce:transition-none">
                             <div className="size-24 shrink-0 overflow-hidden rounded-2xl" style={{ background: menu.store.color }}>
                                 {p.image && <img alt="" className="size-full object-cover" loading="lazy" src={`${KIOSKO_URL}/i/${p.image.key}-480.webp`} />}
                             </div>
@@ -67,7 +67,7 @@ export default function MenuPage() {
                                     <Chip color={p.available ? "success" : "danger"} size="sm" variant="soft">{p.available ? "Disponible" : "Agotado"}</Chip>
                                 </Card.Footer>
                             </div>
-                            <PressArea aria-label={`Editar ${p.name}`} className="absolute inset-0 rounded-3xl outline-none data-[pressed]:bg-foreground/5 data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus" onPress={() => setEditing({ product: p, isNew: false })} />
+                            <PressArea aria-label={`Editar ${p.name}`} className="no-highlight absolute inset-0 outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus" onPress={() => setEditing({ product: p, isNew: false })} />
                         </Card>
                     </li>
                 ))}

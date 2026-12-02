@@ -1,3 +1,4 @@
+import { Button as PressArea } from "react-aria-components";
 import { Alert, Button, Card, Chip, CloseButton, Switch, Tabs, buttonVariants, toast } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
@@ -23,8 +24,8 @@ function OrderCard({ o, now, onOpen, onAdvance }: { o: OrderRow; now: number; on
     const next = NEXT_ACTION[o.status];
     return (
         <li className="enter">
-            <Card className="gap-0 p-0">
-                <Button variant="ghost" onPress={onOpen} className="block h-auto w-full whitespace-normal rounded-none p-4 text-left">
+            <Card className="gap-0 overflow-hidden p-0 transition-transform has-[[data-pressed]]:scale-[0.98] motion-reduce:transition-none">
+                <PressArea onPress={onOpen} className="no-highlight block w-full p-4 text-left outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus">
                     <span className="flex items-center justify-between gap-2">
                         <span className="flex items-center gap-2"><span className="text-xl font-bold tracking-tight">#{o.code}</span><StatusBadge status={o.status} label={STATUS_LABEL[o.status]} /></span>
                         <span className="text-sm text-muted">{timeOf(o.createdAt)} · {ago(o.createdAt, now)}</span>
@@ -45,7 +46,7 @@ function OrderCard({ o, now, onOpen, onAdvance }: { o: OrderRow; now: number; on
                             </span>
                         </>
                     )}
-                </Button>
+                </PressArea>
                 {!o.locked && next && (
                     <Card.Footer className="border-t p-2">
                         <Button className="w-full" variant={fresh ? "primary" : "secondary"} onPress={onAdvance}>{next.label}</Button>

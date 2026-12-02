@@ -49,7 +49,7 @@ function problem(p: Product): string | null {
 }
 
 export default function ProductSheet({
-    product, total, onClose, onSave, onDelete, isNew,
+    product, total, onClose, onSave, onDelete, isNew: isNewProp,
 }: {
     product: Product | null;
     total: number;
@@ -63,18 +63,24 @@ export default function ProductSheet({
     const [busy, setBusy] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [photoNote, setPhotoNote] = useState<{ srcW: number; srcH: number; kb: number } | null>(null);
+    // Al cerrar, la hoja conserva el último contenido hasta que termina de bajar (si no, se vacía y «da un salto»).
+    const [isNew, setIsNew] = useState(isNewProp);
     const [askDiscard, setAskDiscard] = useState(false);
     const [askDelete, setAskDelete] = useState(false);
+    // Mientras se escribe (teclado abierto) el botón de guardar se esconde para no tapar el campo; vuelve al cerrar el teclado.
+    const [typing, setTyping] = useState(false);
     const requestTickets = useAction(api.images.requestUploadTicket);
     const brand = useStore().draftMenu.store.color;
 
     useEffect(() => {
+        if (!product) return;
+        setIsNew(isNewProp);
         setP(product);
         setInitial(JSON.stringify(product));
         setAskDiscard(false);
         setAskDelete(false);
         setPhotoNote(null);
-    }, [product]);
+    }, [product]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const dirty = useMemo(() => !!p && (isNew ? true : JSON.stringify(p) !== initial), [p, initial, isNew]);
     const err = p ? problem(p) : null;
@@ -118,7 +124,9 @@ export default function ProductSheet({
         <Drawer.Backdrop isOpen={!!product} onOpenChange={(o) => !o && requestClose()}>
             <Drawer.Content placement="bottom"><Drawer.Dialog className="mx-auto w-full max-w-md">
                 <SheetHead title={p.name.trim() || "Nuevo producto"} subtitle={isNew ? "Completa lo básico y guarda." : undefined} />
-                <Drawer.Body className="flex flex-col gap-4 overflow-x-hidden text-base text-foreground [&>*]:shrink-0">
+                <Drawer.Body className={`flex flex-col gap-4 overflow-x-hidden text-base text-foreground [&>*]:shrink-0 ${dirty ? "pb-24" : ""}`}
+                    onFocusCapture={(e) => { if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) setTyping(true); }}
+                    onBlurCapture={() => setTyping(false)}>
 
                     <Section variant="secondary" title="Foto">
                         <div className="flex items-stretch gap-4">
@@ -250,12 +258,17 @@ export default function ProductSheet({
                     )}
                 </Drawer.Body>
 
-                <Drawer.Footer className="flex-col items-stretch">
-                    {err && (isNew || p.name.trim()) && <p role="alert" className="text-center text-sm text-danger">{err}</p>}
-                    <Button size="lg" className="w-full" isDisabled={busy || uploading || !!err || (!isNew && !dirty)} onPress={() => run(() => onSave(p))}>
-                        {busy ? "Guardando…" : isNew ? "Agregar al menú" : dirty ? "Guardar cambios" : "Sin cambios"}
-                    </Button>
-                </Drawer.Footer>
+                {err && (isNew || p.name.trim()) && dirty && !typing && (
+                    <Alert status="danger" className="absolute inset-x-4 bottom-24 z-10"><Alert.Indicator /><Alert.Content><Alert.Description>{err}</Alert.Description></Alert.Content></Alert>
+                )}
+                {/* Botón flotante: solo aparece cuando hay algo que guardar y no se está escribiendo. */}
+                {dirty && !typing && (
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4" style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}>
+                        <Button size="lg" className="pointer-events-auto w-full shadow-overlay" isDisabled={busy || uploading || !!err} onPress={() => run(() => onSave(p))}>
+                            {busy ? "Guardando…" : isNew ? "Agregar al menú" : "Guardar cambios"}
+                        </Button>
+                    </div>
+                )}
 
             </Drawer.Dialog></Drawer.Content>
         </Drawer.Backdrop>
