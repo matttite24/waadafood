@@ -208,6 +208,31 @@ export const updateProfile = mutation({
     },
 });
 
+/**
+ * Cambia el enlace del local (waadafood.com/{slug}). Se actualiza también el menú ya publicado.
+ * El enlace anterior deja de funcionar (el kiosko lo sigue sirviendo desde su caché unos minutos).
+ */
+export const updateSlug = mutation({
+    args: { slug: v.string() },
+    handler: async (ctx, args) => {
+        const ownerId = await requireOwnerId(ctx);
+        const store = await ctx.db.query("stores").withIndex("by_owner", (q) => q.eq("ownerId", ownerId)).first();
+        if (!store) throw new Error("Comercio no encontrado");
+        const slug = args.slug.trim().toLowerCase();
+        if (!SLUG_RE.test(slug)) throw new Error("Usa de 2 a 40 letras minúsculas, números o guiones");
+        if (slug.startsWith("-") || slug.endsWith("-")) throw new Error("El enlace no puede empezar ni terminar con guion");
+        if ((RESERVED_SLUGS as readonly string[]).includes(slug)) throw new Error("Ese enlace está reservado. Elige otro");
+        if (slug === store.slug) return;
+        const taken = await ctx.db.query("stores").withIndex("by_slug", (q) => q.eq("slug", slug)).first();
+        if (taken) throw new Error("Ese enlace ya está en uso. Elige otro");
+        await ctx.db.patch(store._id, {
+            slug,
+            draftMenu: { ...store.draftMenu, store: { ...store.draftMenu.store, slug } },
+            ...(store.publishedMenu ? { publishedMenu: { ...store.publishedMenu, store: { ...store.publishedMenu.store, slug } } } : {}),
+        });
+    },
+});
+
 /** «Pausar pedidos»: el kiosko pasa a «Cerrado ahora» en cuanto vence su caché (≤ 1 min). */
 export const setPaused = mutation({
     args: { paused: v.boolean() },

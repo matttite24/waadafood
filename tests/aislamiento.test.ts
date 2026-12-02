@@ -111,6 +111,29 @@ describe("cambio de WhatsApp", () => {
     });
 });
 
+describe("cambio de enlace", () => {
+    test("actualiza el enlace en el borrador y en lo publicado", async () => {
+        const { a } = await setup();
+        await a.mutation(api.stores.publish, {});
+        await a.mutation(api.stores.updateSlug, { slug: "  Mi-Local-Nuevo " });
+        const s = (await a.query(api.stores.getMine, {}))!;
+        expect(s.slug).toBe("mi-local-nuevo");
+        expect(s.draftMenu.store.slug).toBe("mi-local-nuevo");
+        expect(s.publishedMenu!.store.slug).toBe("mi-local-nuevo");
+    });
+
+    test("rechaza enlaces ocupados, reservados o inválidos", async () => {
+        const { a, b, storeB } = await setup();
+        await expect(a.mutation(api.stores.updateSlug, { slug: storeB.slug })).rejects.toThrow(/ya está en uso/);
+        await expect(a.mutation(api.stores.updateSlug, { slug: "admin" })).rejects.toThrow(/reservado/);
+        await expect(a.mutation(api.stores.updateSlug, { slug: "a" })).rejects.toThrow(/letras minúsculas/);
+        await expect(a.mutation(api.stores.updateSlug, { slug: "con espacio" })).rejects.toThrow(/letras minúsculas/);
+        await expect(a.mutation(api.stores.updateSlug, { slug: "-guion" })).rejects.toThrow(/guion/);
+        // B sigue con su enlace.
+        expect((await b.query(api.stores.getMine, {}))!.slug).toBe(storeB.slug);
+    });
+});
+
 describe("horario", () => {
     test("se guarda un horario válido y se rechaza uno roto", async () => {
         const { a, storeA } = await setup();
