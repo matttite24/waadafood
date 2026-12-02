@@ -1,7 +1,7 @@
+import { Button } from "@heroui/react";
 import { useKindeAuth } from "@kinde-oss/kinde-auth-react";
 import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { Button } from "@/components/ui/button";
 
 /** Abre el inicio de sesión de Kinde. Con sesión activa entra directo al panel (antes se quedaba en el círculo de carga). */
 export default function SignInPage() {
@@ -29,12 +29,12 @@ export default function SignInPage() {
     return (
         <div className="flex min-h-[100dvh] items-center justify-center bg-background px-6">
             <div className="flex flex-col items-center gap-4 text-center">
-                {!failed && <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />}
-                <p className="text-sm font-medium text-muted-foreground">
+                {!failed && <div className="h-8 w-8 animate-spin rounded-full border-4 border-accent border-t-transparent" />}
+                <p className="text-sm font-medium text-muted">
                     {failed ? "No pudimos abrir el inicio de sesión." : "Abriendo el inicio de sesión…"}
                 </p>
-                {failed && <Button onClick={() => { started.current = true; go(); }}>Reintentar</Button>}
-                {failed && <a href="https://waadafood.com" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Volver a waadafood.com</a>}
+                {failed && <Button onPress={() => { started.current = true; go(); }}>Reintentar</Button>}
+                {failed && <a href="https://waadafood.com" className="text-sm font-medium text-accent underline-offset-4 hover:underline">Volver a waadafood.com</a>}
             </div>
         </div>
     );

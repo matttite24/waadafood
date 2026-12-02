@@ -1,5 +1,5 @@
+import { Drawer } from "@heroui/react";
 import { useEffect, useRef } from "react";
-import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { SheetHead } from "./kit";
 import type { Store } from "./PanelLayout";
 
@@ -20,14 +20,14 @@ export default function PreviewSheet({ open, store, onClose }: { open: boolean; 
     }, [open, menu]);
 
     return (
-        <Drawer open={open} onOpenChange={(o) => !o && onClose()}>
-            <DrawerContent className="h-[94vh]">
+        <Drawer.Backdrop isOpen={open} onOpenChange={(o) => !o && onClose()}>
+            <Drawer.Content placement="bottom"><Drawer.Dialog className="mx-auto w-full max-w-md h-[94vh]">
                 <SheetHead title="Vista previa" subtitle="Así lo verá tu cliente, con tus cambios aún sin publicar." />
                 <form ref={formRef} method="POST" action={`${KIOSKO_URL}/${store.slug}?preview=1`} target="kiosko-preview" className="hidden">
                     <input type="hidden" name="menu" value={menu} />
                 </form>
                 <iframe name="kiosko-preview" title="Vista previa del kiosko" className="mx-auto w-full max-w-[420px] flex-1 border-0 bg-white" />
-            </DrawerContent>
-        </Drawer>
+            </Drawer.Dialog></Drawer.Content>
+        </Drawer.Backdrop>
     );
 }

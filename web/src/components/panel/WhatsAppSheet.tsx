@@ -1,11 +1,8 @@
+import { Alert, Button, Drawer, Input, toast } from "@heroui/react";
 import { useEffect, useState } from "react";
 import { useMutation } from "convex/react";
-import { toast } from "sonner";
 import { api } from "@convex/_generated/api";
-import { Drawer, DrawerContent, DrawerFooter } from "@/components/ui/drawer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Field } from "@/components/ui/field";
+import { Field } from "@/components/panel/fields";
 import { SheetHead } from "./kit";
 import { errorText } from "./PublishBar";
 import { formatWhatsApp, normalizeWhatsApp } from "../../../../shared/phone";
@@ -28,26 +25,26 @@ export default function WhatsAppSheet({ open, current, onClose }: { open: boolea
             toast.success("Listo. Los pedidos nuevos llegarán a ese número.");
             onClose();
         } catch (e) {
-            toast.error(errorText(e, "No se pudo cambiar el número"));
+            toast.danger(errorText(e, "No se pudo cambiar el número"));
         } finally {
             setBusy(false);
         }
     }
 
     return (
-        <Drawer open={open} onOpenChange={(o) => !o && onClose()}>
-            <DrawerContent>
+        <Drawer.Backdrop isOpen={open} onOpenChange={(o) => !o && onClose()}>
+            <Drawer.Content placement="bottom"><Drawer.Dialog className="mx-auto w-full max-w-md">
                 <SheetHead title="Cambiar WhatsApp" subtitle={`Hoy: ${formatWhatsApp(current)}`} />
-                <div className="flex flex-col gap-4 px-4 pb-4">
+                <Drawer.Body className="flex flex-col gap-4 text-base text-foreground">
                     <Field label="Nuevo número de WhatsApp" error={err} hint="Aquí te llegarán los pedidos. Escríbelo como lo usas, ej.: 0988200451">
                         <Input type="tel" inputMode="tel" autoComplete="tel" maxLength={20} value={text} onChange={(e) => setText(e.target.value)} />
                     </Field>
-                    <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Revísalo bien: desde que guardes, los pedidos nuevos van a ese número. Los que ya enviaron tus clientes no cambian.</p>
-                </div>
-                <DrawerFooter className="border-t bg-background">
-                    <Button size="lg" disabled={busy || !normalized || !!err} onClick={save}>{busy ? "Guardando…" : "Cambiar número"}</Button>
-                </DrawerFooter>
-            </DrawerContent>
-        </Drawer>
+                    <Alert status="warning"><Alert.Indicator /><Alert.Content><Alert.Description>Revísalo bien: desde que guardes, los pedidos nuevos van a ese número. Los que ya enviaron tus clientes no cambian.</Alert.Description></Alert.Content></Alert>
+                </Drawer.Body>
+                <Drawer.Footer className="flex-col items-stretch">
+                    <Button size="lg" className="w-full" isDisabled={busy || !normalized || !!err} onPress={save}>{busy ? "Guardando…" : "Cambiar número"}</Button>
+                </Drawer.Footer>
+            </Drawer.Dialog></Drawer.Content>
+        </Drawer.Backdrop>
     );
 }

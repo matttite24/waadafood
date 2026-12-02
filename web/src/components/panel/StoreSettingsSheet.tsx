@@ -1,10 +1,8 @@
+import { Button, Drawer, Input, Switch, TimeField } from "@heroui/react";
+import { Time } from "@internationalized/date";
 import { useEffect, useState } from "react";
-import { Drawer, DrawerContent, DrawerFooter } from "@/components/ui/drawer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Field, PriceInput } from "@/components/ui/field";
-import { ColorPicker } from "@/components/ui/color-picker";
+import { Field, PriceInput } from "@/components/panel/fields";
+import { ColorPicker } from "@/components/panel/color-picker";
 import { Section, SheetHead } from "./kit";
 import { IconDomicilio, IconLocal, IconDinero } from "@/components/icons";
 import type { Store } from "./PanelLayout";
@@ -24,14 +22,25 @@ const DAYS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "
 type Hours = NonNullable<StoreSettings["hours"]>;
 const DEFAULT_HOURS: Hours = Array.from({ length: 7 }, () => ({ open: "09:00", close: "21:00" }));
 
+/** Hora en formato 24 h («09:00») con el TimeField de HeroUI. */
+function TimeInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+    const [h, m] = value.split(":").map(Number);
+    return (
+        <TimeField aria-label={label} hourCycle={24} value={new Time(h, m)} className="flex-1"
+            onChange={(t) => t && onChange(`${String(t.hour).padStart(2, "0")}:${String(t.minute).padStart(2, "0")}`)}>
+            <TimeField.Group><TimeField.Input>{(segment) => <TimeField.Segment segment={segment} />}</TimeField.Input></TimeField.Group>
+        </TimeField>
+    );
+}
+
 function Row({ icon, label, hint, children }: { icon: React.ReactNode; label: string; hint?: string; children: React.ReactNode }) {
     return (
         <label className="flex items-center justify-between gap-4">
-            <span className="flex items-center gap-3 [&_svg]:size-5 [&_svg]:text-muted-foreground">
+            <span className="flex items-center gap-3 [&_svg]:size-5 [&_svg]:text-muted">
                 {icon}
                 <span>
                     <span className="block text-base font-medium">{label}</span>
-                    {hint && <span className="block text-sm text-muted-foreground">{hint}</span>}
+                    {hint && <span className="block text-sm text-muted">{hint}</span>}
                 </span>
             </span>
             {children}
@@ -66,11 +75,11 @@ export default function StoreSettingsSheet({
     const dirty = JSON.stringify(f) !== JSON.stringify(initial);
 
     return (
-        <Drawer open={open} onOpenChange={(o) => !o && onClose()}>
-            <DrawerContent className="max-h-[94vh]">
+        <Drawer.Backdrop isOpen={open} onOpenChange={(o) => !o && onClose()}>
+            <Drawer.Content placement="bottom"><Drawer.Dialog className="mx-auto w-full max-w-md">
                 <SheetHead title="Datos del local" />
-                <div className="flex flex-col gap-4 overflow-y-auto px-4 pb-4">
-                    <Section title="Tu local">
+                <Drawer.Body className="flex flex-col gap-4 text-base text-foreground">
+                    <Section variant="secondary" title="Tu local">
                         <div className="flex flex-col gap-4">
                             <Field label="Nombre" error={nameErr && f.name.length > 0 ? nameErr : null}>
                                 <Input maxLength={60} autoComplete="off" autoCapitalize="words" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
@@ -82,15 +91,15 @@ export default function StoreSettingsSheet({
                             <div className="flex flex-col gap-2">
                                 <span className="text-sm font-medium">Color de tu marca</span>
                                 <ColorPicker label="Color de tu marca" value={s.color} onChange={(hex) => setS({ color: hex })} />
-                                <span className="text-sm text-muted-foreground">Se usa en los botones y pantallas de tu página de pedidos.</span>
+                                <span className="text-sm text-muted">Se usa en los botones y pantallas de tu página de pedidos.</span>
                             </div>
                         </div>
                     </Section>
 
-                    <Section title="Cómo entregas">
+                    <Section variant="secondary" title="Cómo entregas">
                         <div className="flex flex-col gap-5">
-                            <Row icon={<IconDomicilio />} label="A domicilio"><Switch checked={s.delivery.enabled} onCheckedChange={(c) => setDelivery({ enabled: c })} /></Row>
-                            <Row icon={<IconLocal />} label="Retiro en el local"><Switch checked={s.delivery.pickup} onCheckedChange={(c) => setDelivery({ pickup: c })} /></Row>
+                            <Row icon={<IconDomicilio />} label="A domicilio"><Switch isSelected={s.delivery.enabled} onChange={(c) => setDelivery({ enabled: c })}><Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content></Switch></Row>
+                            <Row icon={<IconLocal />} label="Retiro en el local"><Switch isSelected={s.delivery.pickup} onChange={(c) => setDelivery({ pickup: c })}><Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content></Switch></Row>
                             {s.delivery.enabled && (
                                 <>
                                     <Field label="Costo de envío" optional hint="Se suma al total del pedido a domicilio">
@@ -104,10 +113,10 @@ export default function StoreSettingsSheet({
                         </div>
                     </Section>
 
-                    <Section title="Horario">
+                    <Section variant="secondary" title="Horario">
                         <div className="flex flex-col gap-4">
                             <Row icon={<IconLocal />} label="Atender solo en horario" hint={s.hours ? "Fuera de horario tu página dice «Cerrado ahora»" : "Hoy tu página siempre está abierta"}>
-                                <Switch checked={!!s.hours} onCheckedChange={(c) => setS({ hours: c ? DEFAULT_HOURS : undefined })} />
+                                <Switch isSelected={!!s.hours} onChange={(c) => setS({ hours: c ? DEFAULT_HOURS : undefined })}><Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content></Switch>
                             </Row>
                             {s.hours && (
                                 <ul className="flex flex-col gap-3">
@@ -116,15 +125,15 @@ export default function StoreSettingsSheet({
                                         const set = (v: Hours[number] | null) => setS({ hours: s.hours!.map((x, j) => (j === i ? v : x)) as Hours });
                                         return (
                                             <li key={name} className="flex items-center gap-3">
-                                                <Switch aria-label={`${name} abierto`} checked={!!d} onCheckedChange={(c) => set(c ? { open: "09:00", close: "21:00" } : null)} />
+                                                <Switch aria-label={`${name} abierto`} isSelected={!!d} onChange={(c) => set(c ? { open: "09:00", close: "21:00" } : null)}><Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content></Switch>
                                                 <span className="w-24 text-base font-medium">{name}</span>
                                                 {d ? (
                                                     <span className="flex flex-1 items-center gap-2">
-                                                        <Input type="time" aria-label={`${name}: abre`} className="h-11 px-2" value={d.open} onChange={(e) => e.target.value && set({ ...d, open: e.target.value })} />
-                                                        <span aria-hidden className="text-muted-foreground">a</span>
-                                                        <Input type="time" aria-label={`${name}: cierra`} className="h-11 px-2" value={d.close} onChange={(e) => e.target.value && set({ ...d, close: e.target.value })} />
+                                                        <TimeInput label={`${name}: abre`} value={d.open} onChange={(v) => set({ ...d, open: v })} />
+                                                        <span aria-hidden className="text-muted">a</span>
+                                                        <TimeInput label={`${name}: cierra`} value={d.close} onChange={(v) => set({ ...d, close: v })} />
                                                     </span>
-                                                ) : <span className="text-sm text-muted-foreground">Cerrado</span>}
+                                                ) : <span className="text-sm text-muted">Cerrado</span>}
                                             </li>
                                         );
                                     })}
@@ -133,21 +142,21 @@ export default function StoreSettingsSheet({
                         </div>
                     </Section>
 
-                    <Section title="Formas de pago">
+                    <Section variant="secondary" title="Formas de pago">
                         <div className="flex flex-col gap-5">
-                            <Row icon={<IconDinero />} label="Efectivo"><Switch checked={s.payments.includes("efectivo")} onCheckedChange={() => togglePayment("efectivo")} /></Row>
-                            <Row icon={<IconDinero />} label="Transferencia"><Switch checked={s.payments.includes("transferencia")} onCheckedChange={() => togglePayment("transferencia")} /></Row>
+                            <Row icon={<IconDinero />} label="Efectivo"><Switch isSelected={s.payments.includes("efectivo")} onChange={() => togglePayment("efectivo")}><Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content></Switch></Row>
+                            <Row icon={<IconDinero />} label="Transferencia"><Switch isSelected={s.payments.includes("transferencia")} onChange={() => togglePayment("transferencia")}><Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content></Switch></Row>
                         </div>
                     </Section>
-                </div>
-                <DrawerFooter className="border-t bg-background">
-                    {problem && <p role="alert" className="text-center text-sm text-destructive">{problem}</p>}
-                    <Button size="lg" disabled={busy || !!problem || !dirty}
-                        onClick={async () => { setBusy(true); try { await onSave(f); } finally { setBusy(false); } }}>
+                </Drawer.Body>
+                <Drawer.Footer className="flex-col items-stretch">
+                    {problem && <p role="alert" className="text-center text-sm text-danger">{problem}</p>}
+                    <Button size="lg" className="w-full" isDisabled={busy || !!problem || !dirty}
+                        onPress={async () => { setBusy(true); try { await onSave(f); } finally { setBusy(false); } }}>
                         {busy ? "Guardando…" : dirty ? "Guardar cambios" : "Sin cambios"}
                     </Button>
-                </DrawerFooter>
-            </DrawerContent>
-        </Drawer>
+                </Drawer.Footer>
+            </Drawer.Dialog></Drawer.Content>
+        </Drawer.Backdrop>
     );
 }

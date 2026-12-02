@@ -1,14 +1,13 @@
+import { Button, Card, Chip, toast } from "@heroui/react";
+import { Button as PressArea } from "react-aria-components";
 import { useState } from "react";
 import { useMutation } from "convex/react";
-import { toast } from "sonner";
 import { api } from "@convex/_generated/api";
-import { Button } from "@/components/ui/button";
 import { useStore } from "@/components/panel/PanelLayout";
 import PreviewSheet from "@/components/panel/PreviewSheet";
-import PublishBar, { errorText } from "@/components/panel/PublishBar";
+import PublishBar, { PublishStatus, errorText } from "@/components/panel/PublishBar";
 import ProductSheet, { newProduct, type Product } from "@/components/panel/ProductSheet";
-import { IconAgregar, IconListo, IconVista, IconAviso } from "@/components/icons";
-import { cn } from "@/lib/utils";
+import { IconAgregar, IconEditar, IconVista } from "@/components/icons";
 
 const MAX_PRODUCTS = 5;
 const KIOSKO_URL = import.meta.env.VITE_KIOSKO_URL;
@@ -27,7 +26,7 @@ export default function MenuPage() {
             if (okMsg) toast.success(okMsg);
             return true;
         } catch (e) {
-            toast.error(errorText(e, "No se pudo guardar"));
+            toast.danger(errorText(e, "No se pudo guardar"));
             return false;
         }
     }
@@ -42,63 +41,54 @@ export default function MenuPage() {
         if (await save(menu.products.filter((x) => x.id !== id), "Producto eliminado")) setEditing(null);
     }
 
-    async function onMove(id: string, dir: -1 | 1) {
-        const i = menu.products.findIndex((x) => x.id === id);
-        const a = [...menu.products];
-        [a[i], a[i + dir]] = [a[i + dir], a[i]];
-        await save(a);
-    }
-
-    // El cambio de Agotado es el más frecuente durante el servicio: un toque, sin abrir nada.
-    const toggle = (p: Product) =>
-        save(menu.products.map((x) => (x.id === p.id ? { ...x, available: !x.available } : x)), p.available ? `«${p.name}» marcado como agotado` : `«${p.name}» disponible otra vez`);
-
-    const editingIndex = editing ? menu.products.findIndex((x) => x.id === editing.product.id) : -1;
-
     return (
         <>
-            <h1 className="text-2xl font-bold">Menú</h1>
-            <p className="mb-4 text-sm text-muted-foreground">{menu.products.length} de {MAX_PRODUCTS} productos · toca uno para editarlo</p>
+            <div className="mb-1 flex items-center justify-between gap-3">
+                <PublishStatus store={store} />
+                <Button size="sm" variant="outline" onPress={() => setPreviewing(true)}><IconVista />Vista previa</Button>
+            </div>
+            <p className="mb-4 mt-2 text-sm text-muted">{menu.products.length} de {MAX_PRODUCTS} productos · toca uno para editarlo</p>
 
             <ul className="flex flex-col gap-3">
                 {menu.products.map((p) => (
-                    <li key={p.id} className={cn("flex items-center gap-3 rounded-2xl border bg-card p-3 shadow-[0_1px_2px_rgba(0,0,0,0.04)]", !p.available && "bg-muted/40")}>
-                        <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => setEditing({ product: p, isNew: false })} aria-label={`Editar ${p.name}`}>
-                            <span className={cn("size-16 shrink-0 overflow-hidden rounded-xl border", !p.available && "opacity-50 grayscale")} style={{ background: menu.store.color }}>
-                                {p.image && <img src={`${KIOSKO_URL}/i/${p.image.key}-480.webp`} alt="" className="size-full object-cover" loading="lazy" />}
-                            </span>
-                            <span className="min-w-0">
-                                <span className={cn("block truncate text-base font-semibold", !p.available && "text-muted-foreground")}>{p.name}</span>
-                                <span className="block text-sm text-muted-foreground">Desde {money(Math.min(...p.variants.map((v) => v.price)))}</span>
-                            </span>
-                        </button>
-                        <Button size="sm" variant={p.available ? "soft" : "outline"} className={cn("shrink-0", !p.available && "border-destructive/40 text-destructive")} onClick={() => toggle(p)}
-                            aria-pressed={!p.available} aria-label={p.available ? `Marcar ${p.name} como agotado` : `Marcar ${p.name} como disponible`}>
-                            {p.available ? <><IconListo weight="fill" />Disponible</> : <><IconAviso weight="fill" />Agotado</>}
-                        </Button>
+                    <li key={p.id}>
+                        <Card className="flex-row items-stretch">
+                            <div className="size-24 shrink-0 overflow-hidden rounded-2xl" style={{ background: menu.store.color }}>
+                                {p.image && <img alt="" className="size-full object-cover" loading="lazy" src={`${KIOSKO_URL}/i/${p.image.key}-480.webp`} />}
+                            </div>
+                            <div className="flex min-w-0 flex-1 flex-col gap-2">
+                                <Card.Header className="gap-1">
+                                    <Card.Title className="pe-10">{p.name}</Card.Title>
+                                    {p.desc && <Card.Description className="line-clamp-2">{p.desc}</Card.Description>}
+                                    <IconEditar aria-hidden className="absolute end-4 top-4 text-muted" />
+                                </Card.Header>
+                                <Card.Footer className="mt-auto items-center justify-between">
+                                    <span className="font-semibold">{p.variants.length > 1 ? "Desde " : ""}{money(Math.min(...p.variants.map((v) => v.price)))}</span>
+                                    <Chip color={p.available ? "success" : "danger"} size="sm" variant="soft">{p.available ? "Disponible" : "Agotado"}</Chip>
+                                </Card.Footer>
+                            </div>
+                            <PressArea aria-label={`Editar ${p.name}`} className="absolute inset-0 rounded-3xl outline-none data-[pressed]:bg-foreground/5 data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus" onPress={() => setEditing({ product: p, isNew: false })} />
+                        </Card>
                     </li>
                 ))}
             </ul>
 
             {menu.products.length < MAX_PRODUCTS ? (
-                <Button variant="outline" className="mt-3 w-full" onClick={() => setEditing({ product: newProduct(), isNew: true })}><IconAgregar />Agregar producto</Button>
+                <Button variant="outline" className="mt-3 w-full" onPress={() => setEditing({ product: newProduct(), isNew: true })}><IconAgregar />Agregar producto</Button>
             ) : (
-                <p className="mt-3 text-center text-sm text-muted-foreground">Llegaste al máximo de {MAX_PRODUCTS} productos.</p>
+                <p className="mt-3 text-center text-sm text-muted">Llegaste al máximo de {MAX_PRODUCTS} productos.</p>
             )}
 
-            <div className="h-36" />
-            <PublishBar store={store} showAlways left={<Button variant="outline" onClick={() => setPreviewing(true)}><IconVista />Vista previa</Button>} />
+            <PublishBar store={store} />
 
             <PreviewSheet open={previewing} store={store} onClose={() => setPreviewing(false)} />
             <ProductSheet
                 product={editing?.product ?? null}
                 isNew={editing?.isNew ?? false}
-                index={editingIndex}
                 total={menu.products.length}
                 onClose={() => setEditing(null)}
                 onSave={onSave}
                 onDelete={onDelete}
-                onMove={onMove}
             />
         </>
     );

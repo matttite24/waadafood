@@ -1,11 +1,10 @@
+import { Description, FieldError, InputGroup, Label, TextField } from "@heroui/react";
 import * as React from "react";
-import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 /**
- * Campo con etiqueta SIEMPRE visible, ayuda y error. Úsalo para cualquier input del panel:
+ * Campo con etiqueta SIEMPRE visible, ayuda y error (TextField de HeroUI: enlaza etiqueta, ayuda y error solo).
  *   <Field label="Nombre" hint="Como lo ven tus clientes" error={err}><Input value=… onChange=… /></Field>
- * Enlaza solo la etiqueta (htmlFor), la ayuda y el error (aria-describedby), para lectores de pantalla.
  */
 export function Field({
     label, hint, error, optional, className, children,
@@ -15,23 +14,17 @@ export function Field({
     error?: string | null;
     optional?: boolean;
     className?: string;
-    children: React.ReactElement<{ id?: string; "aria-invalid"?: boolean; "aria-describedby"?: string }>;
+    children: React.ReactNode;
 }) {
-    const id = React.useId();
-    const note = error ? `${id}-err` : hint ? `${id}-hint` : undefined;
     return (
-        <div className={cn("flex flex-col gap-1.5", className)}>
-            <label htmlFor={id} className="text-sm font-medium">
+        <TextField isInvalid={!!error} className={cn("flex flex-col gap-1.5", className)}>
+            <Label className="text-sm font-medium">
                 {label}
-                {optional && <span className="ml-1 font-normal text-muted-foreground">(opcional)</span>}
-            </label>
-            {React.cloneElement(children, { id, "aria-invalid": !!error || undefined, "aria-describedby": note })}
-            {error ? (
-                <p id={`${id}-err`} role="alert" className="text-sm text-destructive">{error}</p>
-            ) : hint ? (
-                <p id={`${id}-hint`} className="text-sm text-muted-foreground">{hint}</p>
-            ) : null}
-        </div>
+                {optional && <span className="ml-1 font-normal text-muted">(opcional)</span>}
+            </Label>
+            {children}
+            {error ? <FieldError>{error}</FieldError> : hint ? <Description>{hint}</Description> : null}
+        </TextField>
     );
 }
 
@@ -49,19 +42,19 @@ export function PriceInput({
     const focused = React.useRef(false);
     React.useEffect(() => { if (!focused.current) setText(fmt(value)); }, [value]);
     return (
-        <div className="relative">
-            <span aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">$</span>
-            <Input
+        <InputGroup className={cn("min-w-0", className)}>
+            <InputGroup.Prefix>$</InputGroup.Prefix>
+            <InputGroup.Input
                 {...rest}
                 type="text"
                 inputMode="decimal"
                 autoComplete="off"
-                className={cn("pl-7 tabular-nums", className)}
+                className="w-full min-w-0 tabular-nums"
                 value={text}
                 onFocus={(e) => { focused.current = true; e.currentTarget.select(); }}
                 onChange={(e) => { setText(e.target.value); onChange(parse(e.target.value)); }}
                 onBlur={() => { focused.current = false; setText(fmt(value)); }}
             />
-        </div>
+        </InputGroup>
     );
 }

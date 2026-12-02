@@ -1,14 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Button, Drawer, Input, Switch, TextArea, toast } from "@heroui/react";
+import { FileTrigger } from "react-aria-components";
+import { useEffect, useMemo, useState } from "react";
 import { useAction } from "convex/react";
-import { toast } from "sonner";
 import { api } from "@convex/_generated/api";
-import { Drawer, DrawerContent, DrawerFooter } from "@/components/ui/drawer";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Field, PriceInput } from "@/components/ui/field";
-import { COLORS } from "@/components/ui/color-picker";
-import { IconButton, Section, SheetHead } from "./kit";
-import { IconAgregar, IconBajar, IconBorrar, IconFoto, IconSubir } from "@/components/icons";
+import { Field, PriceInput } from "@/components/panel/fields";
+import { COLORS } from "@/components/panel/color-picker";
+import { Confirm, IconButton, Section, SheetHead } from "./kit";
+import { IconAgregar, IconBorrar, IconFoto } from "@/components/icons";
 import { errorText } from "./PublishBar";
 import { processPhoto, uploadPhoto, SHARP_MIN_WIDTH } from "@/lib/photo";
 import { useStore, type Store } from "./PanelLayout";
@@ -51,16 +49,14 @@ function problem(p: Product): string | null {
 }
 
 export default function ProductSheet({
-    product, index, total, onClose, onSave, onDelete, onMove, isNew,
+    product, total, onClose, onSave, onDelete, isNew,
 }: {
     product: Product | null;
-    index: number;
     total: number;
     isNew: boolean;
     onClose: () => void;
     onSave: (p: Product) => Promise<void>;
     onDelete: (id: string) => Promise<void>;
-    onMove: (id: string, dir: -1 | 1) => Promise<void>;
 }) {
     const [p, setP] = useState<Product | null>(product);
     const [initial, setInitial] = useState<string>("");
@@ -69,7 +65,6 @@ export default function ProductSheet({
     const [photoNote, setPhotoNote] = useState<{ srcW: number; srcH: number; kb: number } | null>(null);
     const [askDiscard, setAskDiscard] = useState(false);
     const [askDelete, setAskDelete] = useState(false);
-    const fileRef = useRef<HTMLInputElement>(null);
     const requestTickets = useAction(api.images.requestUploadTicket);
     const brand = useStore().draftMenu.store.color;
 
@@ -84,7 +79,7 @@ export default function ProductSheet({
     const dirty = useMemo(() => !!p && (isNew ? true : JSON.stringify(p) !== initial), [p, initial, isNew]);
     const err = p ? problem(p) : null;
 
-    if (!p) return <Drawer open={false} onOpenChange={() => {}}><DrawerContent /></Drawer>;
+    if (!p) return <Drawer.Backdrop isOpen={false} onOpenChange={() => {}}><Drawer.Content placement="bottom"><Drawer.Dialog /></Drawer.Content></Drawer.Backdrop>;
 
     const set = (patch: Partial<Product>) => setP({ ...p, ...patch });
     const setVariant = (i: number, patch: Partial<Product["variants"][number]>) => set({ variants: p.variants.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
@@ -110,29 +105,68 @@ export default function ProductSheet({
             setPhotoNote({ srcW: photo.srcW, srcH: photo.srcH, kb: photo.kb });
             toast.success("Foto lista. Pulsa Guardar para conservarla.");
         } catch (e) {
-            toast.error(errorText(e, "No se pudo subir la foto"));
+            toast.danger(errorText(e, "No se pudo subir la foto"));
         } finally {
             setUploading(false);
-            if (fileRef.current) fileRef.current.value = "";
         }
     }
 
     const single = p.variants.length === 1;
 
     return (
-        <Drawer open={!!product} onOpenChange={(o) => !o && requestClose()}>
-            <DrawerContent className="max-h-[94vh]">
+        <>
+        <Drawer.Backdrop isOpen={!!product} onOpenChange={(o) => !o && requestClose()}>
+            <Drawer.Content placement="bottom"><Drawer.Dialog className="mx-auto w-full max-w-md">
                 <SheetHead title={p.name.trim() || "Nuevo producto"} subtitle={isNew ? "Completa lo básico y guarda." : undefined} />
-                <div className="flex flex-col gap-4 overflow-y-auto px-4 pb-4">
+                <Drawer.Body className="flex flex-col gap-4 overflow-x-hidden text-base text-foreground [&>*]:shrink-0">
 
-                    <Section title="Lo básico">
+                    <Section variant="secondary" title="Foto">
+                        <div className="flex items-stretch gap-4">
+                            <div className="size-24 shrink-0 overflow-hidden rounded-xl border" style={{ background: p.image ? `url(${p.image.lqip}) center/cover` : brand }}>
+                                {p.image && <img src={`${KIOSKO_URL}/i/${p.image.key}-480.webp`} alt="" className="size-full object-cover" />}
+                            </div>
+                            <div className="flex min-w-0 flex-1 flex-col justify-center gap-2">
+                                {!p.image && <p className="text-sm text-muted">Sin foto, se muestra sobre el color de tu marca.</p>}
+                                <FileTrigger acceptedFileTypes={["image/*"]} onSelect={(files) => onPickPhoto(files?.[0])}>
+                                    <Button fullWidth variant="outline" isDisabled={uploading}>
+                                        <IconFoto />{uploading ? "Subiendo…" : p.image ? "Cambiar foto" : "Subir foto"}
+                                    </Button>
+                                </FileTrigger>
+                                {p.image && !uploading && <Button variant="ghost" size="sm" onPress={() => set({ image: undefined })}>Quitar foto</Button>}
+                            </div>
+                        </div>
+                        {photoNote && photoNote.srcW < SHARP_MIN_WIDTH && (
+                            <Alert status="warning" className="mt-3"><Alert.Indicator /><Alert.Content><Alert.Description>
+                                Tu foto mide solo <b>{photoNote.srcW} × {photoNote.srcH} px</b> y en un celular se verá borrosa. Para que se vea nítida usa una de al menos <b>1080 px de ancho</b>: una foto tomada con tu celular sirve, y es mejor <b>vertical</b>.
+                            </Alert.Description></Alert.Content></Alert>
+                        )}
+                        {photoNote && photoNote.srcW >= SHARP_MIN_WIDTH && (
+                            <p className="mt-3 text-sm text-muted">Foto de {photoNote.srcW} × {photoNote.srcH} px, lista en buena calidad ({photoNote.kb} KB).</p>
+                        )}
+                    </Section>
+
+                    {!isNew && (
+                    <Section variant="secondary">
+                        <div className="flex items-center justify-between gap-4">
+                            <div className="min-w-0">
+                                <p className="font-semibold">{p.available ? "Disponible" : "Agotado"}</p>
+                                <p className="text-sm text-muted">{p.available ? "Tus clientes pueden pedirlo." : "Tus clientes lo ven como agotado."}</p>
+                            </div>
+                            <Switch aria-label="Disponible para pedir" isSelected={p.available} onChange={(v) => set({ available: v })}>
+                                <Switch.Content><Switch.Control><Switch.Thumb /></Switch.Control></Switch.Content>
+                            </Switch>
+                        </div>
+                    </Section>
+                    )}
+
+                    <Section variant="secondary" title="Lo básico">
                         <div className="flex flex-col gap-4">
-                            <Field label="Nombre" hint={`${p.name.length}/${NAME_MAX}`}>
+                            <Field label="Nombre" hint={`${p.name.length}/${NAME_MAX}`} error={!isNew && !p.name.trim() ? "Escribe el nombre del producto." : null}>
                                 <Input maxLength={NAME_MAX} autoComplete="off" autoCapitalize="sentences" enterKeyHint="next" placeholder="Ej.: Hamburguesa de la casa"
                                     value={p.name} onChange={(e) => set({ name: e.target.value })} />
                             </Field>
                             <Field label="Descripción" optional hint={`${p.desc.length}/${DESC_MAX} · lo que verá el cliente bajo el nombre`}>
-                                <Input maxLength={DESC_MAX} autoComplete="off" autoCapitalize="sentences" enterKeyHint="done" placeholder="Ej.: Carne a la brasa, queso y salsa"
+                                <TextArea rows={2} maxLength={DESC_MAX} autoComplete="off" autoCapitalize="sentences" placeholder="Ej.: Carne a la brasa, queso y salsa"
                                     value={p.desc} onChange={(e) => set({ desc: e.target.value })} />
                             </Field>
                             <Field label="Etiqueta" optional hint="Un sello corto sobre el producto">
@@ -141,167 +175,103 @@ export default function ProductSheet({
                         </div>
                     </Section>
 
-                    <Section title="Foto">
-                        <div className="flex items-center gap-4">
-                            <div className="size-24 shrink-0 overflow-hidden rounded-xl border" style={{ background: p.image ? `url(${p.image.lqip}) center/cover` : brand }}>
-                                {p.image && <img src={`${KIOSKO_URL}/i/${p.image.key}-480.webp`} alt="" className="size-full object-cover" />}
-                            </div>
-                            <div className="flex flex-1 flex-col gap-2">
-                                <Button variant="outline" disabled={uploading} onClick={() => fileRef.current?.click()}>
-                                    <IconFoto />{uploading ? "Subiendo…" : p.image ? "Cambiar foto" : "Subir foto"}
-                                </Button>
-                                {p.image && !uploading && <Button variant="ghost" size="sm" onClick={() => set({ image: undefined })}>Quitar foto</Button>}
-                            </div>
-                        </div>
-                        <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => onPickPhoto(e.target.files?.[0])} />
-                        {!p.image && <p className="mt-3 text-sm text-muted-foreground">Sin foto, tu producto se muestra sobre el color de tu marca.</p>}
-                        {photoNote && photoNote.srcW < SHARP_MIN_WIDTH && (
-                            <p role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-                                Tu foto mide solo <b>{photoNote.srcW} × {photoNote.srcH} px</b> y en un celular se verá borrosa. Para que se vea nítida usa una de al menos <b>1080 px de ancho</b>: una foto tomada con tu celular sirve, y es mejor <b>vertical</b>.
-                            </p>
-                        )}
-                        {photoNote && photoNote.srcW >= SHARP_MIN_WIDTH && (
-                            <p className="mt-3 text-sm text-muted-foreground">Foto de {photoNote.srcW} × {photoNote.srcH} px, lista en buena calidad ({photoNote.kb} KB).</p>
-                        )}
-                    </Section>
-
                     {single ? (
-                        <Section title="Precio">
+                        <Section variant="secondary" title="Precio">
                             <div className="flex flex-col gap-3">
                                 <Field label="Precio" hint="En dólares">
                                     <PriceInput value={p.variants[0].price} onChange={(n) => setVariant(0, { price: n })} />
                                 </Field>
-                                <Button variant="soft" onClick={() => set({ variants: [{ ...p.variants[0], label: "Sencilla" }, { id: uid(), label: "", price: p.variants[0].price }] })}>
+                                <Button fullWidth variant="secondary" onPress={() => set({ variants: [{ ...p.variants[0], label: "Sencilla" }, { id: uid(), label: "", price: p.variants[0].price }] })}>
                                     <IconAgregar />Tiene variantes (ej.: Doble y Sencilla)
                                 </Button>
                             </div>
                         </Section>
                     ) : (
-                        <Section title="Variantes">
-                            <p className="-mt-1 mb-3 text-sm text-muted-foreground">El cliente elige <b>una</b>. Ej.: Doble $8.00 · Sencilla $5.00.</p>
+                        <Section variant="secondary" title="Variantes">
+                            <p className="-mt-1 mb-3 text-sm text-muted">El cliente elige <b>una</b>. Ej.: Doble $8.00 · Sencilla $5.00.</p>
                             <div className="flex flex-col gap-3">
-                                <div className="flex gap-2 px-1 text-sm font-medium"><span className="flex-1">Nombre</span><span className="w-28">Precio</span><span className="w-12" /></div>
+                                <div className="grid grid-cols-[minmax(0,1fr)_7rem_3rem] items-end gap-2 text-sm font-medium"><span>Nombre</span><span>Precio</span><span /></div>
                                 {p.variants.map((v, i) => (
-                                    <div key={v.id} className="flex items-center gap-2">
+                                    <div key={v.id} className="grid grid-cols-[minmax(0,1fr)_7rem_3rem] items-center gap-2">
                                         <Input aria-label={`Nombre de la variante ${i + 1}`} autoComplete="off" autoCapitalize="sentences" placeholder="Ej.: Doble" value={v.label} onChange={(e) => setVariant(i, { label: e.target.value })} />
-                                        <PriceInput aria-label={`Precio de ${v.label || `la variante ${i + 1}`}`} className="w-28" value={v.price} onChange={(n) => setVariant(i, { price: n })} />
-                                        <IconButton label={`Quitar ${v.label || `variante ${i + 1}`}`} className="shrink-0 text-muted-foreground" onClick={() => set({ variants: p.variants.filter((_, j) => j !== i) })}><IconBorrar /></IconButton>
+                                        <PriceInput aria-label={`Precio de ${v.label || `la variante ${i + 1}`}`} value={v.price} onChange={(n) => setVariant(i, { price: n })} />
+                                        <IconButton label={`Quitar ${v.label || `variante ${i + 1}`}`} className="shrink-0 text-muted" onPress={() => set({ variants: p.variants.filter((_, j) => j !== i) })}><IconBorrar /></IconButton>
                                     </div>
                                 ))}
                                 {p.variants.length < MAX_VARIANTS && (
-                                    <Button variant="outline" onClick={() => set({ variants: [...p.variants, { id: uid(), label: "", price: p.variants[p.variants.length - 1].price }] })}><IconAgregar />Agregar variante</Button>
+                                    <Button fullWidth variant="outline" onPress={() => set({ variants: [...p.variants, { id: uid(), label: "", price: p.variants[p.variants.length - 1].price }] })}><IconAgregar />Agregar variante</Button>
                                 )}
                                 {p.variants.length === 2 && (
-                                    <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => set({ variants: [{ ...p.variants[0], label: "Único" }] })}>Quitar las variantes y dejar un solo precio</Button>
+                                    <Button variant="ghost" size="sm" className="text-muted" onPress={() => set({ variants: [{ ...p.variants[0], label: "Único" }] })}>Quitar las variantes y dejar un solo precio</Button>
                                 )}
                             </div>
                         </Section>
                     )}
 
-                    <Section title="Extras">
+                    <Section variant="secondary" title="Extras">
                         {!isSimple(p) ? (
                             <div className="flex flex-col gap-3">
-                                <p className="text-sm text-muted-foreground">Este producto usa opciones del formato anterior (varias preguntas). Simplifícalo para editarlo: se juntan todas sus opciones en una sola lista de extras.</p>
-                                <Button variant="outline" onClick={() => setP(simplify(p))}>Convertir a extras simples</Button>
+                                <p className="text-sm text-muted">Este producto usa opciones del formato anterior (varias preguntas). Simplifícalo para editarlo: se juntan todas sus opciones en una sola lista de extras.</p>
+                                <Button fullWidth variant="outline" onPress={() => setP(simplify(p))}>Convertir a extras simples</Button>
                             </div>
                         ) : (
                             <>
-                                <p className="-mt-1 mb-3 text-sm text-muted-foreground">Lo que el cliente puede <b>agregar</b>, cada cosa con su precio. Ej.: Bebida $1.00 · Papas extras $2.00. Son opcionales.</p>
+                                <p className="-mt-1 mb-3 text-sm text-muted">Lo que el cliente puede <b>agregar</b>, cada cosa con su precio. Ej.: Bebida $1.00 · Papas extras $2.00. Son opcionales.</p>
                                 <div className="flex flex-col gap-3">
                                     {extrasOf(p).length > 0 && (
-                                        <div className="flex gap-2 px-1 text-sm font-medium"><span className="flex-1">Nombre</span><span className="w-28">Precio</span><span className="w-12" /></div>
+                                        <div className="grid grid-cols-[minmax(0,1fr)_7rem_3rem] items-end gap-2 text-sm font-medium"><span>Nombre</span><span>Precio</span><span /></div>
                                     )}
                                     {extrasOf(p).map((o, i) => (
-                                        <div key={o.id} className="flex items-center gap-2">
+                                        <div key={o.id} className="grid grid-cols-[minmax(0,1fr)_7rem_3rem] items-center gap-2">
                                             <Input aria-label={`Nombre del extra ${i + 1}`} autoComplete="off" autoCapitalize="sentences" placeholder="Ej.: Bebida" value={o.label}
                                                 onChange={(e) => setP(withExtras(p, extrasOf(p).map((x, j) => (j === i ? { ...x, label: e.target.value } : x))))} />
-                                            <PriceInput aria-label={`Precio de ${o.label || `el extra ${i + 1}`}`} className="w-28" value={o.price}
+                                            <PriceInput aria-label={`Precio de ${o.label || `el extra ${i + 1}`}`} value={o.price}
                                                 onChange={(n) => setP(withExtras(p, extrasOf(p).map((x, j) => (j === i ? { ...x, price: n } : x))))} />
-                                            <IconButton label={`Quitar ${o.label || `extra ${i + 1}`}`} className="shrink-0 text-muted-foreground"
-                                                onClick={() => setP(withExtras(p, extrasOf(p).filter((_, j) => j !== i)))}><IconBorrar /></IconButton>
+                                            <IconButton label={`Quitar ${o.label || `extra ${i + 1}`}`} className="shrink-0 text-muted"
+                                                onPress={() => setP(withExtras(p, extrasOf(p).filter((_, j) => j !== i)))}><IconBorrar /></IconButton>
                                         </div>
                                     ))}
                                     {extrasOf(p).length < MAX_EXTRAS ? (
-                                        <Button variant="outline" onClick={() => setP(withExtras(p, [...extrasOf(p), { id: uid(), label: "", price: 0 }]))}>
+                                        <Button fullWidth variant="outline" onPress={() => setP(withExtras(p, [...extrasOf(p), { id: uid(), label: "", price: 0 }]))}>
                                             <IconAgregar />{extrasOf(p).length === 0 ? "Agregar un extra" : "Agregar otro extra"}
                                         </Button>
                                     ) : (
-                                        <p className="text-center text-sm text-muted-foreground">Máximo {MAX_EXTRAS} extras.</p>
+                                        <p className="text-center text-sm text-muted">Máximo {MAX_EXTRAS} extras.</p>
                                     )}
                                 </div>
                             </>
                         )}
                     </Section>
 
-                    <Section title="Así lo verá tu cliente">
-                        <dl className="space-y-2 text-base">
-                            <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Producto</dt><dd className="text-right font-semibold">{p.name.trim() || "—"}</dd></div>
-                            <div className="flex justify-between gap-3">
-                                <dt className="text-muted-foreground">{single ? "Precio" : "Elige una"}</dt>
-                                <dd className="text-right tabular-nums">{single ? `$${p.variants[0].price.toFixed(2)}` : p.variants.map((v) => `${v.label.trim() || "…"} $${v.price.toFixed(2)}`).join(" · ")}</dd>
-                            </div>
-                            {extrasOf(p).length > 0 && (
-                                <div className="flex justify-between gap-3">
-                                    <dt className="text-muted-foreground">Puede agregar</dt>
-                                    <dd className="text-right tabular-nums">{extrasOf(p).map((o) => `${o.label.trim() || "…"} +$${o.price.toFixed(2)}`).join(" · ")}</dd>
-                                </div>
-                            )}
-                        </dl>
-                    </Section>
-
                     {!isNew && total > 1 && (
-                        <Section title="Posición en el menú" action={<span className="text-sm text-muted-foreground">{index + 1} de {total}</span>}>
-                            <div className="grid grid-cols-2 gap-2">
-                                <Button variant="outline" disabled={index === 0 || busy} onClick={() => run(() => onMove(p.id, -1))}><IconSubir />Subir</Button>
-                                <Button variant="outline" disabled={index === total - 1 || busy} onClick={() => run(() => onMove(p.id, 1))}><IconBajar />Bajar</Button>
-                            </div>
-                        </Section>
+                        <Button fullWidth variant="danger-soft" isDisabled={busy} onPress={() => setAskDelete(true)}>
+                            <IconBorrar />Eliminar producto
+                        </Button>
                     )}
+                </Drawer.Body>
 
-                    {!isNew && (
-                        <section className="mt-2 rounded-2xl border border-destructive/30 p-4">
-                            <h2 className="font-semibold text-destructive">Eliminar producto</h2>
-                            {total <= 1 ? (
-                                <p className="mt-1 text-sm text-muted-foreground">Tu menú necesita al menos un producto, por eso este no se puede eliminar.</p>
-                            ) : askDelete ? (
-                                <>
-                                    <p className="mt-1 text-sm">¿Eliminar «{p.name || "este producto"}»? Se quita del borrador; si ya lo publicaste, deja de verse al publicar de nuevo.</p>
-                                    <div className="mt-3 grid grid-cols-2 gap-2">
-                                        <Button variant="outline" onClick={() => setAskDelete(false)}>No, conservar</Button>
-                                        <Button variant="destructive" disabled={busy} onClick={() => run(() => onDelete(p.id))}>Sí, eliminar</Button>
-                                    </div>
-                                </>
-                            ) : (
-                                <>
-                                    <p className="mt-1 text-sm text-muted-foreground">Esta acción quita el producto de tu menú.</p>
-                                    <Button variant="outline" className="mt-3 w-full border-destructive/40 text-destructive hover:bg-destructive/5 hover:text-destructive" disabled={busy} onClick={() => setAskDelete(true)}>
-                                        <IconBorrar />Eliminar producto
-                                    </Button>
-                                </>
-                            )}
-                        </section>
-                    )}
-                </div>
+                <Drawer.Footer className="flex-col items-stretch">
+                    {err && (isNew || p.name.trim()) && <p role="alert" className="text-center text-sm text-danger">{err}</p>}
+                    <Button size="lg" className="w-full" isDisabled={busy || uploading || !!err || (!isNew && !dirty)} onPress={() => run(() => onSave(p))}>
+                        {busy ? "Guardando…" : isNew ? "Agregar al menú" : dirty ? "Guardar cambios" : "Sin cambios"}
+                    </Button>
+                </Drawer.Footer>
 
-                <DrawerFooter className="border-t bg-background">
-                    {askDiscard ? (
-                        <>
-                            <p className="text-center text-sm font-medium">Tienes cambios sin guardar. ¿Salir sin guardarlos?</p>
-                            <div className="grid grid-cols-2 gap-2">
-                                <Button variant="outline" onClick={() => setAskDiscard(false)}>Seguir editando</Button>
-                                <Button variant="destructive" onClick={onClose}>Descartar</Button>
-                            </div>
-                        </>
-                    ) : (
-                        <>
-                            {err && <p role="alert" className="text-center text-sm text-destructive">{err}</p>}
-                            <Button size="lg" disabled={busy || uploading || !!err || (!isNew && !dirty)} onClick={() => run(() => onSave(p))}>
-                                {busy ? "Guardando…" : isNew ? "Agregar al menú" : dirty ? "Guardar cambios" : "Sin cambios"}
-                            </Button>
-                        </>
-                    )}
-                </DrawerFooter>
-            </DrawerContent>
-        </Drawer>
+            </Drawer.Dialog></Drawer.Content>
+        </Drawer.Backdrop>
+        <Confirm
+            isOpen={askDelete} onOpenChange={setAskDelete}
+            heading={`¿Eliminar «${p.name || "este producto"}»?`}
+            body="Se quita del borrador; si ya lo publicaste, deja de verse al publicar de nuevo."
+            cancel="No, conservar" confirm="Sí, eliminar" busy={busy}
+            onConfirm={() => run(() => onDelete(p.id))}
+        />
+        <Confirm
+            isOpen={askDiscard} onOpenChange={setAskDiscard}
+            heading="¿Salir sin guardar?" body="Tienes cambios sin guardar en este producto."
+            cancel="Seguir editando" confirm="Descartar"
+            onConfirm={onClose}
+        />
+        </>
     );
 }

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useKindeAuth } from "@kinde-oss/kinde-auth-react";
-import { Toaster } from 'sonner';
+import { Toast } from '@heroui/react';
 import { ThemeProvider } from "./components/theme-provider";
 import PanelLayout from "./components/panel/PanelLayout";
 import SignInPage from "./pages/auth/SignInPage";
@@ -33,8 +33,8 @@ function Portada() {
 
 export default function App() {
     return (
-        <ThemeProvider defaultTheme="light" storageKey="waada-theme">
-            <Toaster position="top-center" richColors offset={{ top: "calc(env(safe-area-inset-top) + 64px)" }} />
+        <ThemeProvider defaultTheme="system" storageKey="waada-theme">
+            <Toast.Provider placement="top" />
             <Routes>
                 <Route path="/" element={<Portada />} />
                 <Route path="/sign-in/*" element={<SignInPage />} />

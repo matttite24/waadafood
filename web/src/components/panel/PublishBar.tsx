@@ -1,8 +1,7 @@
-import { useState, type ReactNode } from "react";
+import { Button, Chip, toast } from "@heroui/react";
+import { useState } from "react";
 import { useMutation } from "convex/react";
-import { toast } from "sonner";
 import { api } from "@convex/_generated/api";
-import { Button } from "@/components/ui/button";
 import { IconOk, IconAviso } from "@/components/icons";
 import type { Store } from "./PanelLayout";
 
@@ -14,15 +13,21 @@ export const hasUnpublished = (store: Store) => !store.publishedMenu || strip(st
 export const errorText = (e: unknown, fallback: string) =>
     e instanceof Error ? e.message.replace(/^.*Uncaught Error: /s, "").split("\n")[0] : fallback;
 
+/** Estado del borrador: «Todo publicado» o «Sin publicar». Se ve en el encabezado de Menú. */
+export function PublishStatus({ store }: { store: Store }) {
+    return hasUnpublished(store)
+        ? <Chip color="warning" variant="soft"><IconAviso weight="fill" className="size-4" />Cambios sin publicar</Chip>
+        : <Chip color="success" variant="soft"><IconOk weight="bold" className="size-4" />Todo publicado</Chip>;
+}
+
 /**
- * Barra flotante de publicar, la misma en Menú y Cuenta (antes cada una tenía su propia versión).
- * Se ve encima de la barra de navegación. `showAlways` la deja visible aunque no haya cambios (Menú).
+ * Botón flotante de publicar, el mismo en Menú y Cuenta. Solo aparece cuando hay cambios sin publicar,
+ * encima de la barra de navegación.
  */
-export default function PublishBar({ store, left, showAlways }: { store: Store; left?: ReactNode; showAlways?: boolean }) {
+export default function PublishBar({ store }: { store: Store }) {
     const publish = useMutation(api.stores.publish);
     const [busy, setBusy] = useState(false);
-    const dirty = hasUnpublished(store);
-    if (!dirty && !showAlways) return null;
+    if (!hasUnpublished(store)) return null;
 
     async function onPublish() {
         setBusy(true);
@@ -30,26 +35,21 @@ export default function PublishBar({ store, left, showAlways }: { store: Store; 
             await publish({});
             toast.success("Publicado. Tus clientes lo verán en unos minutos.");
         } catch (e) {
-            toast.error(errorText(e, "No se pudo publicar"));
+            toast.danger(errorText(e, "No se pudo publicar"));
         } finally {
             setBusy(false);
         }
     }
 
     return (
-        <div
-            className="fixed inset-x-3 z-30 mx-auto max-w-sm rounded-2xl border border-black/5 bg-background/95 p-3 shadow-[0_8px_30px_rgba(0,0,0,0.10)] backdrop-blur-md"
-            style={{ bottom: "calc(env(safe-area-inset-bottom) + 88px)" }}
-        >
-            <p className={`mb-2 flex items-center justify-center gap-1.5 text-sm font-medium ${dirty ? "text-amber-700" : "text-emerald-700"}`}>
-                {dirty ? <><IconAviso weight="fill" className="size-4" />Cambios sin publicar</> : <><IconOk weight="bold" className="size-4" />Todo publicado</>}
-            </p>
-            <div className="flex gap-2">
-                {left}
-                <Button className="flex-1" disabled={!dirty || busy} onClick={onPublish}>
-                    {busy ? "Publicando…" : "Publicar"}
+        <>
+            {/* Reserva el espacio del botón flotante solo mientras está visible, para que no tape el final de la pantalla. */}
+            <div aria-hidden className="h-16" />
+            <div className="pointer-events-none fixed inset-x-0 z-30 flex justify-center px-4" style={{ bottom: "calc(env(safe-area-inset-bottom) + 104px)" }}>
+                <Button size="lg" className="pointer-events-auto w-full max-w-sm shadow-overlay" isDisabled={busy} onPress={onPublish}>
+                    {busy ? "Publicando…" : "Publicar cambios"}
                 </Button>
             </div>
-        </div>
+        </>
     );
 }

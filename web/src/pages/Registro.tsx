@@ -1,9 +1,8 @@
+import { Alert, Button, Input } from "@heroui/react";
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Field } from "@/components/ui/field";
+import { Field } from "@/components/panel/fields";
 import { errorText } from "@/components/panel/PublishBar";
 import { formatWhatsApp, normalizeWhatsApp } from "../../../shared/phone";
 
@@ -38,7 +37,7 @@ export default function Registro() {
         <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-6 p-6">
             <div>
                 <h1 className="text-3xl font-bold">Crea tu página de pedidos</h1>
-                <p className="mt-1 text-base text-muted-foreground">Dos datos y listo. Luego armas tu menú.</p>
+                <p className="mt-1 text-base text-muted">Dos datos y listo. Luego armas tu menú.</p>
             </div>
             <form onSubmit={onSubmit} className="flex flex-col gap-5" noValidate>
                 <Field label="Nombre de tu local">
@@ -53,8 +52,8 @@ export default function Registro() {
                 </Field>
                 <datalist id="categorias-registro">{CATEGORIES.map((c) => <option key={c} value={c} />)}</datalist>
 
-                {error && <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
-                <Button type="submit" size="lg" disabled={busy || name.trim().length < 2}>{busy ? "Creando…" : "Crear mi página"}</Button>
+                {error && <Alert status="danger"><Alert.Indicator /><Alert.Content><Alert.Description>{error}</Alert.Description></Alert.Content></Alert>}
+                <Button type="submit" size="lg" isDisabled={busy || name.trim().length < 2}>{busy ? "Creando…" : "Crear mi página"}</Button>
             </form>
         </main>
     );

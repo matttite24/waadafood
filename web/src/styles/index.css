@@ -1,125 +1,41 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "@heroui/styles";
 
-@layer base {
-
-    /* The font-family is managed by Tailwind classes via @apply */
-    :root {
-        @apply font-sans;
-
-        --background: 0 0% 100%;
-        --foreground: 222.2 84% 4.9%;
-
-        --card: 0 0% 100%;
-        --card-foreground: 222.2 84% 4.9%;
-
-        --popover: 0 0% 100%;
-        --popover-foreground: 222.2 84% 4.9%;
-
-        --primary: 158 94% 30%;
-        /* Emerald 700 */
-        --primary-foreground: 0 0% 100%;
-
-        --secondary: 60 20% 92%;
-        --secondary-foreground: 222.2 47.4% 11.2%;
-
-        --muted: 60 20% 92%;
-        --muted-foreground: 215.4 16.3% 46.9%;
-
-        --accent: 60 20% 92%;
-        --accent-foreground: 222.2 47.4% 11.2%;
-
-        --destructive: 0 84.2% 60.2%;
-        --destructive-foreground: 60 20% 92%;
-
-        --border: 214.3 31.8% 91.4%;
-        --input: 214.3 31.8% 91.4%;
-        --ring: 158 94% 30%;
-
-        --radius: 0.75rem;
-
-        --sidebar-background: 0 0% 100%;
-        --sidebar-foreground: 240 5.3% 26.1%;
-        --sidebar-primary: 158 94% 30%;
-        --sidebar-primary-foreground: 0 0% 100%;
-        --sidebar-accent: 158 94% 97%;
-        --sidebar-accent-foreground: 158 94% 20%;
-        --sidebar-border: 220 13% 91%;
-        --sidebar-ring: 158 94% 30%;
-    }
-
-    .dark {
-        --background: 222.2 84% 4.9%;
-        --foreground: 210 40% 98%;
-
-        --card: 222.2 84% 4.9%;
-        --card-foreground: 210 40% 98%;
-
-        --popover: 222.2 84% 4.9%;
-        --popover-foreground: 210 40% 98%;
-
-        --primary: 158 94% 40%;
-        --primary-foreground: 158 94% 5%;
-
-        --secondary: 217.2 32.6% 17.5%;
-        --secondary-foreground: 210 40% 98%;
-
-        --muted: 217.2 32.6% 17.5%;
-        --muted-foreground: 215 20.2% 65.1%;
-
-        --accent: 217.2 32.6% 17.5%;
-        --accent-foreground: 210 40% 98%;
-
-        --destructive: 0 62.8% 30.6%;
-        --destructive-foreground: 210 40% 98%;
-
-        --border: 217.2 32.6% 17.5%;
-        --input: 217.2 32.6% 17.5%;
-        --ring: 158 94% 40%;
-
-        --sidebar-background: 240 5.9% 10%;
-        --sidebar-foreground: 240 4.8% 95.9%;
-        --sidebar-primary: 158 94% 40%;
-        --sidebar-primary-foreground: 0 0% 100%;
-        --sidebar-accent: 158 94% 15%;
-        --sidebar-accent-foreground: 158 94% 90%;
-        --sidebar-border: 240 3.7% 15.9%;
-        --sidebar-ring: 158 94% 40%;
-    }
+/* Títulos con Bricolage (archivo local, solo peso 700); el resto usa la fuente del sistema: carga instantánea. */
+@font-face {
+    font-family: "Bricolage";
+    src: url(/fonts/bricolage-700-v1.woff2) format("woff2");
+    font-weight: 700;
+    font-display: swap;
 }
 
-@layer base {
-    * {
-        @apply border-border;
-    }
-
-    body {
-        @apply bg-background text-foreground font-sans;
-    }
-
-    h1,
-    h2,
-    h3,
-    h4,
-    h5,
-    h6,
-    .font-display {
-        font-family: 'Bricolage Grotesque', system-ui, sans-serif;
-    }
+@theme {
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-display: "Bricolage", system-ui, sans-serif;
 }
 
-
-
-@layer base {
-    * {
-        @apply border-border;
-    }
-
-    body {
-        @apply bg-background text-foreground;
-    }
+h1, h2, h3, h4, h5, h6,
+.font-display,
+.card__title,
+.drawer__heading,
+.alert-dialog__heading,
+.alert__title {
+    font-family: var(--font-display);
+    font-weight: 700;
 }
+
+/* HeroUI limpio: lo único que se personaliza es el color de marca (verde Waada) como acento. */
+:root {
+    --accent: oklch(0.58 0.13 160);
+    --accent-foreground: oklch(1 0 0);
+}
+
+.dark,
+[data-theme="dark"] {
+    --accent: oklch(0.72 0.15 160);
+    --accent-foreground: oklch(0.2 0.04 160);
+}
+
 /* Cartel imprimible del QR (spec §12.6): en pantalla oculto; al imprimir solo se ve el cartel. */
 @page { size: A5; margin: 0; }
 @media print {
@@ -146,15 +62,23 @@
 }
 
 
-/* Hojas inferiores: entrada suave tipo iOS (curva con frenado largo) y salida más corta. */
-@keyframes sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@keyframes sheet-out { from { transform: translateY(0); } to { transform: translateY(100%); } }
-@keyframes overlay-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes overlay-out { from { opacity: 1; } to { opacity: 0; } }
-.sheet-content[data-state="open"] { animation: sheet-in 380ms cubic-bezier(0.32, 0.72, 0, 1) both; }
-.sheet-content[data-state="closed"] { animation: sheet-out 260ms cubic-bezier(0.4, 0, 0.6, 1) both; }
-.sheet-overlay[data-state="open"] { animation: overlay-in 300ms ease-out both; }
-.sheet-overlay[data-state="closed"] { animation: overlay-out 260ms ease-in both; }
-@media (prefers-reduced-motion: reduce) {
-    .sheet-content[data-state], .sheet-overlay[data-state] { animation-duration: 1ms; }
+
+/* Interruptor apagado visible sobre tarjetas grises (el gris por defecto de HeroUI se pierde ahí). */
+.switch {
+    --switch-control-bg: color-mix(in oklab, var(--foreground) 25%, transparent);
+}
+
+/* Entrada suave de pantallas y de pedidos nuevos: solo CSS, con las curvas de HeroUI. Se apaga con «reducir movimiento». */
+@keyframes enter {
+    from {
+        opacity: 0;
+        transform: translateY(0.5rem);
+    }
+}
+
+@layer components {
+    .enter {
+        animation: enter 300ms var(--ease-out-quart) both;
+        @apply motion-reduce:animate-none;
+    }
 }

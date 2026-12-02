@@ -30,22 +30,22 @@ export function ThemeProvider({
         () => (localStorage.getItem(storageKey) as Theme) || defaultTheme
     )
 
+    // Aplica el tema (y lo sigue si el sistema cambia mientras está en «Sistema»).
     useEffect(() => {
-        const root = window.document.documentElement
-
-        root.classList.remove("light", "dark")
-
-        if (theme === "system") {
-            const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
-                .matches
-                ? "dark"
-                : "light"
-
-            root.classList.add(systemTheme)
-            return
+        const media = window.matchMedia("(prefers-color-scheme: dark)")
+        const apply = () => {
+            const resolved = theme === "system" ? (media.matches ? "dark" : "light") : theme
+            const root = window.document.documentElement
+            root.classList.remove("light", "dark")
+            root.classList.add(resolved)
+            root.dataset.theme = resolved
+            // Color de la barra del navegador / de estado del iPhone (coincide con el encabezado, que usa «surface»).
+            document.querySelector('meta[name="theme-color"]')?.setAttribute("content", resolved === "dark" ? "#1c1c1f" : "#ffffff")
         }
-
-        root.classList.add(theme)
+        apply()
+        if (theme !== "system") return
+        media.addEventListener("change", apply)
+        return () => media.removeEventListener("change", apply)
     }, [theme])
 
     const value = {

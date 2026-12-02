@@ -1,9 +1,8 @@
+import { Button, Input } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import qrcode from "qrcode-generator";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Field } from "@/components/ui/field";
+import { Field } from "@/components/panel/fields";
 import { useStore } from "@/components/panel/PanelLayout";
 import { Empty, Section } from "@/components/panel/kit";
 import { IconAgregar, IconAtras, IconBorrar, IconDescargar, IconImprimir, IconQr } from "@/components/icons";
@@ -71,21 +70,21 @@ export default function MiQR() {
 
     return (
         <>
-            <Link to="/cuenta" className="mb-2 inline-flex min-h-12 items-center gap-1.5 text-base text-muted-foreground"><IconAtras />Cuenta</Link>
+            <Link to="/cuenta" className="mb-2 inline-flex min-h-12 items-center gap-1.5 text-base text-muted"><IconAtras />Cuenta</Link>
             <h1 className="mb-1 text-2xl font-bold">Mi QR</h1>
-            <p className="mb-4 text-base text-muted-foreground">Crea un QR por lugar (terminal, colegio, parque…) y verás cuántos pedidos llegan de cada uno.</p>
+            <p className="mb-4 text-base text-muted">Crea un QR por lugar (terminal, colegio, parque…) y verás cuántos pedidos llegan de cada uno.</p>
 
             <form className="mb-4 flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); add(); }}>
                 <Field label="Nuevo lugar" className="flex-1" hint={draft && candidate ? `Se guardará como «${candidate}»` : undefined}>
                     <Input autoComplete="off" autoCapitalize="none" enterKeyHint="done" placeholder="Ej.: Terminal" value={draft} onChange={(e) => setDraft(e.target.value)} />
                 </Field>
-                <Button type="submit" className="mb-[26px]" disabled={!SRC_RE.test(candidate)} aria-label="Crear QR"><IconAgregar />Crear</Button>
+                <Button type="submit" className="mb-[26px]" isDisabled={!SRC_RE.test(candidate)} aria-label="Crear QR"><IconAgregar />Crear</Button>
             </form>
 
             {places.length > 0 && (
                 <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Lugares">
                     {places.map((p) => (
-                        <Button key={p} role="tab" aria-selected={p === current} size="sm" variant={p === current ? "default" : "outline"} onClick={() => setCurrent(p)}>{p}</Button>
+                        <Button key={p} aria-pressed={p === current} size="sm" variant={p === current ? "primary" : "outline"} onPress={() => setCurrent(p)}>{p}</Button>
                     ))}
                 </div>
             )}
@@ -93,12 +92,12 @@ export default function MiQR() {
             {url ? (
                 <Section>
                     <div className="rounded-xl border bg-white p-4" dangerouslySetInnerHTML={{ __html: svg }} />
-                    <p className="my-3 break-all text-center text-sm text-muted-foreground">{url}</p>
+                    <p className="my-3 break-all text-center text-sm text-muted">{url}</p>
                     <div className="grid grid-cols-2 gap-2">
-                        <Button variant="outline" onClick={download}><IconDescargar />Descargar</Button>
-                        <Button onClick={() => window.print()}><IconImprimir />Imprimir cartel</Button>
+                        <Button variant="outline" onPress={download}><IconDescargar />Descargar</Button>
+                        <Button onPress={() => window.print()}><IconImprimir />Imprimir cartel</Button>
                     </div>
-                    <Button variant="ghost" className="mt-2 w-full text-muted-foreground" onClick={remove}><IconBorrar />Eliminar este lugar de la lista</Button>
+                    <Button variant="ghost" className="mt-2 w-full text-muted" onPress={remove}><IconBorrar />Eliminar este lugar de la lista</Button>
 
                     {/* Cartel: solo se ve al imprimir (A5 o A6, spec §12.6). */}
                     <div id="poster" className="hidden">
