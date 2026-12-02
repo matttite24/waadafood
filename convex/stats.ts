@@ -29,7 +29,10 @@ export const summary = query({
             .collect();
         const orders = monthDays.reduce((t, d) => t + d.orders, 0);
         const revenue = round2(monthDays.reduce((t, d) => t + d.revenue, 0));
-        const month = { key: monthKey, orders, revenue, avgTicket: orders > 0 ? round2(revenue / orders) : 0 };
+        // Cupo gastado del límite mensual (lo que cuenta el servidor): no coincide con `orders` porque un pedido
+        // confirmado que luego se cancela deja de contar en ventas, pero sigue ocupando su cupo.
+        const counter = await ctx.db.query("counters").withIndex("by_store_month", (q) => q.eq("storeId", store._id).eq("monthKey", monthKey)).first();
+        const month = { key: monthKey, orders, revenue, avgTicket: orders > 0 ? round2(revenue / orders) : 0, quotaUsed: counter?.orders ?? 0 };
 
         if (!pro) return { pro: false as const, month };
 

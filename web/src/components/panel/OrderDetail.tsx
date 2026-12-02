@@ -30,6 +30,7 @@ export default function OrderDetail({ order: orderProp, onClose }: { order: Orde
         if (!order) return;
         try {
             await setStatus({ id: order._id, status });
+            if (status === "cancelado") toast.success(`Pedido #${order.code} cancelado`);
             if (status === "cancelado" || status === "entregado") onClose();
         } catch (e) {
             toast.danger(errorText(e, "No se pudo cambiar el estado"));

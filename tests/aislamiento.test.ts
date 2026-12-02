@@ -167,6 +167,27 @@ describe("plan gratuito: 30 pedidos y premio por perfil completo", () => {
         await expect(a.mutation(api.orders.setStatus, { id: locked[0]._id, status: "confirmado" })).rejects.toThrow(/Activa Pro/);
     });
 
+    test("cancelar un pedido devuelve su cupo del mes", async () => {
+        const { t, a } = await setup();
+        await a.mutation(api.stores.publish, {});
+        const s = (await a.query(api.stores.getMine, {}))!;
+        const product = s.publishedMenu!.products[0];
+        await fill(t, s.slug, product, 30); // el cupo gratis queda lleno
+        const [primero] = (await a.query(api.orders.listMine, {})).filter((r) => r.monthSeq === 1);
+        await a.mutation(api.orders.setStatus, { id: primero._id, status: "cancelado" });
+        await fill(t, s.slug, product, 1); // entra dentro del cupo devuelto
+        const rows = await a.query(api.orders.listMine, {});
+        expect(rows.filter((r) => r.locked)).toHaveLength(0);
+        await fill(t, s.slug, product, 1); // ahora sí se pasa del límite
+        expect((await a.query(api.orders.listMine, {})).filter((r) => r.locked)).toHaveLength(1);
+        // Un pedido ya confirmado (en curso) no devuelve el cupo al cancelarse.
+        const [segundo] = (await a.query(api.orders.listMine, {})).filter((r) => r.monthSeq === 2);
+        await a.mutation(api.orders.setStatus, { id: segundo._id, status: "confirmado" });
+        await a.mutation(api.orders.setStatus, { id: segundo._id, status: "cancelado" });
+        await fill(t, s.slug, product, 1);
+        expect((await a.query(api.orders.listMine, {})).filter((r) => r.locked)).toHaveLength(2);
+    });
+
     test("completar el perfil sube el límite a 40, una sola vez y sin retirarse", async () => {
         const { t, a } = await setup();
         let s = (await a.query(api.stores.getMine, {}))!;

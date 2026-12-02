@@ -84,7 +84,7 @@ export default function Cuenta() {
         }
     }
 
-    const used = stats?.month.orders ?? 0;
+    const used = stats?.month.quotaUsed ?? 0;
     const isFree = store.plan !== "pro";
     const limit = freeLimit(store);
     const pct = Math.min(100, Math.round((used / limit) * 100));

@@ -1,15 +1,19 @@
-import { Button, Card, Chip, toast } from "@heroui/react";
+import { Alert, Button, Card, Chip, toast } from "@heroui/react";
 import { Button as PressArea } from "react-aria-components";
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@convex/_generated/api";
 import { useStore } from "@/components/panel/PanelLayout";
+import LimitSheet from "@/components/panel/LimitSheet";
 import PreviewSheet from "@/components/panel/PreviewSheet";
 import PublishBar, { PublishStatus, errorText } from "@/components/panel/PublishBar";
 import ProductSheet, { newProduct, type Product } from "@/components/panel/ProductSheet";
 import { IconAgregar, IconEditar, IconVista } from "@/components/icons";
 
-const MAX_PRODUCTS = 5;
+import { LIMITS } from "../../../shared/limits";
+
+const MAX_PRODUCTS = LIMITS.products.max;
+const LIMIT_SEEN = "waada-limit-explained";
 const KIOSKO_URL = import.meta.env.VITE_KIOSKO_URL;
 const money = (n: number) => `$${n.toFixed(2)}`;
 
@@ -19,6 +23,7 @@ export default function MenuPage() {
     const menu = store.draftMenu;
     const [editing, setEditing] = useState<{ product: Product; isNew: boolean } | null>(null);
     const [previewing, setPreviewing] = useState(false);
+    const [explaining, setExplaining] = useState(false);
 
     async function save(products: Product[], okMsg?: string) {
         try {
@@ -34,7 +39,15 @@ export default function MenuPage() {
     async function onSave(p: Product) {
         const exists = menu.products.some((x) => x.id === p.id);
         const products = exists ? menu.products.map((x) => (x.id === p.id ? p : x)) : [...menu.products, p];
-        if (await save(products, exists ? "Cambios guardados" : "Producto agregado")) setEditing(null);
+        if (await save(products, exists ? "Cambios guardados" : "Producto agregado")) {
+            setEditing(null);
+            // La primera vez que llena los 5, se le explica por qué ese es el máximo.
+            if (!exists && products.length >= MAX_PRODUCTS) {
+                let seen = false;
+                try { seen = localStorage.getItem(LIMIT_SEEN) === "1"; localStorage.setItem(LIMIT_SEEN, "1"); } catch { /* sin almacenamiento */ }
+                if (!seen) setExplaining(true);
+            }
+        }
     }
 
     async function onDelete(id: string) {
@@ -76,11 +89,19 @@ export default function MenuPage() {
             {menu.products.length < MAX_PRODUCTS ? (
                 <Button variant="outline" className="mt-3 w-full" onPress={() => setEditing({ product: newProduct(), isNew: true })}><IconAgregar />Agregar producto</Button>
             ) : (
-                <p className="mt-3 text-center text-sm text-muted">Llegaste al máximo de {MAX_PRODUCTS} productos.</p>
+                <Alert status="accent" className="mt-3">
+                    <Alert.Indicator />
+                    <Alert.Content>
+                        <Alert.Title>Llegaste al máximo de {MAX_PRODUCTS} productos</Alert.Title>
+                        <Alert.Description>Una carta corta y enfocada vende más.</Alert.Description>
+                        <Button className="mt-2" size="sm" variant="secondary" onPress={() => setExplaining(true)}>¿Por qué {MAX_PRODUCTS}?</Button>
+                    </Alert.Content>
+                </Alert>
             )}
 
             <PublishBar store={store} />
 
+            <LimitSheet open={explaining} onClose={() => setExplaining(false)} />
             <PreviewSheet open={previewing} store={store} onClose={() => setPreviewing(false)} />
             <ProductSheet
                 product={editing?.product ?? null}

@@ -69,6 +69,8 @@ export default function ProductSheet({
     const [askDelete, setAskDelete] = useState(false);
     // Mientras se escribe (teclado abierto) el botón de guardar se esconde para no tapar el campo; vuelve al cerrar el teclado.
     const [typing, setTyping] = useState(false);
+    // En un producto nuevo los errores se muestran en el formulario solo después de intentar agregarlo.
+    const [tried, setTried] = useState(false);
     const requestTickets = useAction(api.images.requestUploadTicket);
     const brand = useStore().draftMenu.store.color;
 
@@ -80,6 +82,7 @@ export default function ProductSheet({
         setAskDiscard(false);
         setAskDelete(false);
         setPhotoNote(null);
+        setTried(false);
     }, [product]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const dirty = useMemo(() => !!p && (isNew ? true : JSON.stringify(p) !== initial), [p, initial, isNew]);
@@ -118,13 +121,28 @@ export default function ProductSheet({
     }
 
     const single = p.variants.length === 1;
+    const showErr = !isNew || tried;
+    const badVariant = (v: { label: string }) => showErr && !single && !v.label.trim();
+    const badExtra = (o: { label: string }) => showErr && !o.label.trim();
+    const anyBadVariant = p.variants.some(badVariant);
+    const anyBadExtra = extrasOf(p).some(badExtra);
+
+    /** Producto nuevo: si falta algo, se marcan los campos y se baja al primero; si no, se guarda. */
+    function submitNew() {
+        if (err) {
+            setTried(true);
+            requestAnimationFrame(() => document.querySelector('.drawer__body [aria-invalid="true"]')?.scrollIntoView({ block: "center", behavior: "smooth" }));
+            return;
+        }
+        void run(() => onSave(p!));
+    }
 
     return (
         <>
         <Drawer.Backdrop isOpen={!!product} onOpenChange={(o) => !o && requestClose()}>
             <Drawer.Content placement="bottom"><Drawer.Dialog className="mx-auto w-full max-w-md">
                 <SheetHead title={p.name.trim() || "Nuevo producto"} subtitle={isNew ? "Completa lo básico y guarda." : undefined} />
-                <Drawer.Body className={`flex flex-col gap-4 overflow-x-hidden text-base text-foreground [&>*]:shrink-0 ${dirty ? "pb-24" : ""}`}
+                <Drawer.Body className={`flex flex-col gap-4 overflow-x-hidden text-base text-foreground [&>*]:shrink-0 ${!isNew && dirty ? "pb-24" : ""}`}
                     onFocusCapture={(e) => { if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) setTyping(true); }}
                     onBlurCapture={() => setTyping(false)}>
 
@@ -169,7 +187,7 @@ export default function ProductSheet({
 
                     <Section variant="secondary" title="Lo básico">
                         <div className="flex flex-col gap-4">
-                            <Field label="Nombre" hint={`${p.name.length}/${NAME_MAX}`} error={!isNew && !p.name.trim() ? "Escribe el nombre del producto." : null}>
+                            <Field label="Nombre" hint={`${p.name.length}/${NAME_MAX}`} error={showErr && !p.name.trim() ? "Escribe el nombre del producto." : null}>
                                 <Input maxLength={NAME_MAX} autoComplete="off" autoCapitalize="sentences" enterKeyHint="next" placeholder="Ej.: Hamburguesa de la casa"
                                     value={p.name} onChange={(e) => set({ name: e.target.value })} />
                             </Field>
@@ -184,7 +202,7 @@ export default function ProductSheet({
                     </Section>
 
                     {single ? (
-                        <Section variant="secondary" title="Precio">
+                        <Section variant="secondary">
                             <div className="flex flex-col gap-3">
                                 <Field label="Precio" hint="En dólares">
                                     <PriceInput value={p.variants[0].price} onChange={(n) => setVariant(0, { price: n })} />
@@ -201,11 +219,12 @@ export default function ProductSheet({
                                 <div className="grid grid-cols-[minmax(0,1fr)_7rem_3rem] items-end gap-2 text-sm font-medium"><span>Nombre</span><span>Precio</span><span /></div>
                                 {p.variants.map((v, i) => (
                                     <div key={v.id} className="grid grid-cols-[minmax(0,1fr)_7rem_3rem] items-center gap-2">
-                                        <Input aria-label={`Nombre de la variante ${i + 1}`} autoComplete="off" autoCapitalize="sentences" placeholder="Ej.: Doble" value={v.label} onChange={(e) => setVariant(i, { label: e.target.value })} />
+                                        <Input aria-label={`Nombre de la variante ${i + 1}`} aria-invalid={badVariant(v) ? true : undefined} autoComplete="off" autoCapitalize="sentences" placeholder="Ej.: Doble" value={v.label} onChange={(e) => setVariant(i, { label: e.target.value })} />
                                         <PriceInput aria-label={`Precio de ${v.label || `la variante ${i + 1}`}`} value={v.price} onChange={(n) => setVariant(i, { price: n })} />
                                         <IconButton label={`Quitar ${v.label || `variante ${i + 1}`}`} className="shrink-0 text-muted" onPress={() => set({ variants: p.variants.filter((_, j) => j !== i) })}><IconBorrar /></IconButton>
                                     </div>
                                 ))}
+                                {anyBadVariant && <p role="alert" className="text-sm text-danger">Escribe el nombre de cada variante (por ejemplo «Simple» o «Doble»).</p>}
                                 {p.variants.length < MAX_VARIANTS && (
                                     <Button fullWidth variant="outline" onPress={() => set({ variants: [...p.variants, { id: uid(), label: "", price: p.variants[p.variants.length - 1].price }] })}><IconAgregar />Agregar variante</Button>
                                 )}
@@ -231,7 +250,7 @@ export default function ProductSheet({
                                     )}
                                     {extrasOf(p).map((o, i) => (
                                         <div key={o.id} className="grid grid-cols-[minmax(0,1fr)_7rem_3rem] items-center gap-2">
-                                            <Input aria-label={`Nombre del extra ${i + 1}`} autoComplete="off" autoCapitalize="sentences" placeholder="Ej.: Bebida" value={o.label}
+                                            <Input aria-label={`Nombre del extra ${i + 1}`} aria-invalid={badExtra(o) ? true : undefined} autoComplete="off" autoCapitalize="sentences" placeholder="Ej.: Bebida" value={o.label}
                                                 onChange={(e) => setP(withExtras(p, extrasOf(p).map((x, j) => (j === i ? { ...x, label: e.target.value } : x))))} />
                                             <PriceInput aria-label={`Precio de ${o.label || `el extra ${i + 1}`}`} value={o.price}
                                                 onChange={(n) => setP(withExtras(p, extrasOf(p).map((x, j) => (j === i ? { ...x, price: n } : x))))} />
@@ -239,6 +258,7 @@ export default function ProductSheet({
                                                 onPress={() => setP(withExtras(p, extrasOf(p).filter((_, j) => j !== i)))}><IconBorrar /></IconButton>
                                         </div>
                                     ))}
+                                    {anyBadExtra && <p role="alert" className="text-sm text-danger">Escribe el nombre de cada extra (por ejemplo «Bebida» o «Papas extras»).</p>}
                                     {extrasOf(p).length < MAX_EXTRAS ? (
                                         <Button fullWidth variant="outline" onPress={() => setP(withExtras(p, [...extrasOf(p), { id: uid(), label: "", price: 0 }]))}>
                                             <IconAgregar />{extrasOf(p).length === 0 ? "Agregar un extra" : "Agregar otro extra"}
@@ -256,16 +276,19 @@ export default function ProductSheet({
                             <IconBorrar />Eliminar producto
                         </Button>
                     )}
+
+                    {isNew && (
+                        <Button size="lg" fullWidth isDisabled={busy || uploading} onPress={submitNew}>
+                            {busy ? "Guardando…" : "Agregar al menú"}
+                        </Button>
+                    )}
                 </Drawer.Body>
 
-                {err && (isNew || p.name.trim()) && dirty && !typing && (
-                    <Alert status="danger" className="absolute inset-x-4 bottom-24 z-10"><Alert.Indicator /><Alert.Content><Alert.Description>{err}</Alert.Description></Alert.Content></Alert>
-                )}
-                {/* Botón flotante: solo aparece cuando hay algo que guardar y no se está escribiendo. */}
-                {dirty && !typing && (
+                {/* Producto existente: botón flotante, solo cuando hay algo que guardar y no se está escribiendo. */}
+                {!isNew && dirty && !typing && (
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4" style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}>
                         <Button size="lg" className="pointer-events-auto w-full shadow-overlay" isDisabled={busy || uploading || !!err} onPress={() => run(() => onSave(p))}>
-                            {busy ? "Guardando…" : isNew ? "Agregar al menú" : "Guardar cambios"}
+                            {busy ? "Guardando…" : "Guardar cambios"}
                         </Button>
                     </div>
                 )}

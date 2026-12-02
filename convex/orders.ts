@@ -221,8 +221,14 @@ export const setStatus = mutation({
         if (!NEXT[order.status].includes(status)) throw new Error("Cambio de estado no permitido");
         await ctx.db.patch(id, { status });
 
-        // Un pedido cancelado deja de contar en las ventas del día (no en el límite mensual del plan).
+        // Un pedido cancelado deja de contar en las ventas del día. Además devuelve su cupo del límite mensual
+        // solo si seguía «nuevo» (típico: el cliente nunca envió el mensaje de WhatsApp); uno ya confirmado
+        // o en curso cuenta como pedido real y mantiene su cupo.
         if (status === "cancelado") {
+            if (order.status === "enviado") {
+                const counter = await ctx.db.query("counters").withIndex("by_store_month", (q) => q.eq("storeId", order.storeId).eq("monthKey", order.monthKey)).first();
+                if (counter) await ctx.db.patch(counter._id, { orders: Math.max(0, counter.orders - 1) });
+            }
             const day = new Date(order.createdAt - 5 * 3600 * 1000).toISOString().slice(0, 10);
             const stats = await ctx.db.query("dailyStats").withIndex("by_store_day", (q) => q.eq("storeId", order.storeId).eq("day", day)).first();
             if (stats) {
